@@ -10,12 +10,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import pakki.season.MockData;
 
-/** Our plan. It looks at the whole season at once: first the least straw left, then the least truck distance. */
+/**
+ * Our plan. It looks at the whole season at once: first the least straw left, then the least truck distance,
+ * then shorter baler routes.
+ */
 @Component
 public class SolverPlanner {
 
     private static final Logger log = LoggerFactory.getLogger(SolverPlanner.class);
     private static final int GOALS = 2;
+    private static final double ROUTE_SECONDS = 0.5;
 
     private final double secondsPerGoal;
 
@@ -48,6 +52,9 @@ public class SolverPlanner {
         if (hasPlan(second.solve(season.model))) {
             lots = season.read(second);
         }
+
+        // Step 3: shorter baler routes. The lifts stay as they are.
+        lots = BalerRoutes.shorten(data, lots, ROUTE_SECONDS);
 
         return PlanResults.finish(PlanKind.OURS, data, lots, firstStatus == CpSolverStatus.OPTIMAL);
     }

@@ -38,7 +38,7 @@ final class PlanResults {
     }
 
     /** Start point, then the lots day by day, nearest lot first. No return trip. */
-    private static double balerKm(Baler baler, List<LotPlan> lotPlans, Map<String, Lot> lots) {
+    static double balerKm(Baler baler, List<LotPlan> lotPlans, Map<String, Lot> lots) {
         double km = 0;
         double x = baler.x();
         double y = baler.y();
