@@ -2,6 +2,7 @@ package pakki.season;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -13,7 +14,7 @@ class InMemorySeasonStoreTest {
     void savingAgainReplacesTheSeason() {
         Season draft = newSeason();
         store.save(draft);
-        Season planned = new Season(draft.id(), SeasonState.PLANNED, draft.data());
+        Season planned = new Season(draft.id(), SeasonState.PLANNED, draft.data(), List.of());
         store.save(planned);
 
         assertThat(store.find(draft.id())).contains(planned);
@@ -34,6 +35,6 @@ class InMemorySeasonStoreTest {
     }
 
     private static Season newSeason() {
-        return new Season(UUID.randomUUID(), SeasonState.DRAFT, MockDataGenerator.generate(1, Level.FEW));
+        return new Season(UUID.randomUUID(), SeasonState.DRAFT, MockDataGenerator.generate(1, Level.FEW), List.of());
     }
 }

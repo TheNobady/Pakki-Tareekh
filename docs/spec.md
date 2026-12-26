@@ -137,7 +137,7 @@ Tests: lots that are already done never change, `HELD` appears only when the dat
 
 Season states: `DRAFT` → `PLANNED` → `ISSUED`. A repair keeps the season in `ISSUED`.
 
-Errors use Spring `ProblemDetail` with an extra `code`: `INVALID_INPUT` (400), `NOT_FOUND` (404), `WRONG_STATE` (409), `BUSY` (503).
+Errors use Spring `ProblemDetail` with an extra `code`: `INVALID_INPUT` (400), `NOT_FOUND` (404), `WRONG_STATE` (409), `BUSY` (503), `PLAN_FAILED` (500, a plan did not pass the checker).
 
 - Season IDs are random UUIDs. Farmer tokens are 16 bytes from `SecureRandom`, in URL-safe Base64.
 - `InMemorySeasonStore` uses a `ConcurrentHashMap` and keeps the newest 500 seasons.

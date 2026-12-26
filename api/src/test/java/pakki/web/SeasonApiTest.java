@@ -1,6 +1,7 @@
 package pakki.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -16,7 +17,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
+@SpringBootTest(properties = "SOLVER_SECONDS=1")
 @AutoConfigureMockMvc
 class SeasonApiTest {
 
@@ -45,6 +46,33 @@ class SeasonApiTest {
 
         assertThat((Object) JsonPath.read(first, "$.data")).isEqualTo(JsonPath.read(second, "$.data"));
         assertThat((String) JsonPath.read(first, "$.id")).isNotEqualTo(JsonPath.read(second, "$.id"));
+    }
+
+    @Test
+    void makingThePlansReturnsAllThreeAndKeepsThem() throws Exception {
+        String id = JsonPath.read(create("FEW"), "$.id");
+
+        String planned = mvc.perform(post("/api/seasons/" + id + "/plans"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("PLANNED"))
+                .andExpect(jsonPath("$.plans[*].kind").value(contains("PHONE", "URGENT", "OURS")))
+                .andExpect(jsonPath("$.plans[2].lots.length()").value(44))
+                .andExpect(jsonPath("$.plans[2].strawLeftTonnes").isNumber())
+                .andReturn().getResponse().getContentAsString();
+
+        String read = mvc.perform(get("/api/seasons/" + id)).andReturn().getResponse().getContentAsString();
+        assertThat(read).isEqualTo(planned);
+
+        mvc.perform(post("/api/seasons/" + id + "/plans"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("WRONG_STATE"));
+    }
+
+    @Test
+    void aMissingSeasonCannotBePlanned() throws Exception {
+        mvc.perform(post("/api/seasons/00000000-0000-0000-0000-000000000000/plans"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
 
     @ParameterizedTest

@@ -21,4 +21,16 @@ public class ApiException extends RuntimeException {
     static ApiException notFound(String message) {
         return new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", message);
     }
+
+    static ApiException wrongState(String message) {
+        return new ApiException(HttpStatus.CONFLICT, "WRONG_STATE", message);
+    }
+
+    static ApiException busy(String message) {
+        return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "BUSY", message);
+    }
+
+    static ApiException planFailed(String message) {
+        return new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "PLAN_FAILED", message);
+    }
 }

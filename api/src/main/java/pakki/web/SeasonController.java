@@ -10,10 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import pakki.season.Level;
-import pakki.season.MockDataGenerator;
 import pakki.season.Season;
-import pakki.season.SeasonState;
-import pakki.season.SeasonStore;
 
 @RestController
 @RequestMapping("/api/seasons")
@@ -21,10 +18,10 @@ public class SeasonController {
 
     public record NewSeason(Level level) {}
 
-    private final SeasonStore store;
+    private final SeasonService seasons;
 
-    public SeasonController(SeasonStore store) {
-        this.store = store;
+    public SeasonController(SeasonService seasons) {
+        this.seasons = seasons;
     }
 
     @PostMapping
@@ -33,16 +30,16 @@ public class SeasonController {
         if (request.level() == null) {
             throw ApiException.invalidInput("Choose a level: FEW or ENOUGH.");
         }
-        Season season = new Season(
-                UUID.randomUUID(),
-                SeasonState.DRAFT,
-                MockDataGenerator.generate(MockDataGenerator.DEFAULT_SEED, request.level()));
-        store.save(season);
-        return season;
+        return seasons.create(request.level());
     }
 
     @GetMapping("/{id}")
     public Season get(@PathVariable UUID id) {
-        return store.find(id).orElseThrow(() -> ApiException.notFound("This season does not exist."));
+        return seasons.get(id);
+    }
+
+    @PostMapping("/{id}/plans")
+    public Season makePlans(@PathVariable UUID id) {
+        return seasons.makePlans(id);
     }
 }
