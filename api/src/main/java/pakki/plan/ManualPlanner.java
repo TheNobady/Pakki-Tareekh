@@ -62,7 +62,7 @@ public final class ManualPlanner {
             packOn(day);
             liftOn(day);
         }
-        return PlanResults.finish(kind, data, data.lots().stream().map(this::decisionFor).toList());
+        return PlanResults.finish(kind, data, data.lots().stream().map(this::decisionFor).toList(), false);
     }
 
     private void packOn(int day) {

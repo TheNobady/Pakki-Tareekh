@@ -1,0 +1,192 @@
+package pakki.plan;
+
+import com.google.ortools.sat.BoolVar;
+import com.google.ortools.sat.CpModel;
+import com.google.ortools.sat.CpSolver;
+import com.google.ortools.sat.LinearExpr;
+import com.google.ortools.sat.LinearExprBuilder;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
+import pakki.season.Baler;
+import pakki.season.Buyer;
+import pakki.season.Lot;
+import pakki.season.MockData;
+import pakki.season.Travel;
+
+/**
+ * The season as yes/no questions for the solver, plus the limits that the answers must respect.
+ * It holds no goal. The planner decides what to make small.
+ */
+final class SeasonModel {
+
+    /** Does this baler pack this lot on this day? */
+    private record Pack(BoolVar yes, Lot lot, Baler baler, int day) {}
+
+    /** Do the trucks take this lot to this buyer on this day? */
+    private record Lift(BoolVar yes, Lot lot, Buyer buyer, int day) {}
+
+    final CpModel model = new CpModel();
+
+    private final MockData data;
+    private final List<Pack> packs = new ArrayList<>();
+    private final List<Lift> lifts = new ArrayList<>();
+    /** Is this lot collected? By lot ID. */
+    private final Map<String, BoolVar> collected = new HashMap<>();
+
+    SeasonModel(MockData data) {
+        this.data = data;
+        for (Lot lot : data.lots()) {
+            addQuestions(lot);
+            addLotLimits(lot);
+        }
+        addBalerLimits();
+        addTruckLimits();
+        addBuyerLimits();
+    }
+
+    /** Only days inside the lot's window get a question, so no answer can break the window. */
+    private void addQuestions(Lot lot) {
+        collected.put(lot.id(), model.newBoolVar("collected " + lot.id()));
+        for (int day = lot.readyDay(); day <= lot.sowByDay(); day++) {
+            for (Baler baler : data.balers()) {
+                String name = "pack %s %s %d".formatted(lot.id(), baler.id(), day);
+                packs.add(new Pack(model.newBoolVar(name), lot, baler, day));
+            }
+            for (Buyer buyer : data.buyers()) {
+                String name = "lift %s %s %d".formatted(lot.id(), buyer.id(), day);
+                lifts.add(new Lift(model.newBoolVar(name), lot, buyer, day));
+            }
+        }
+    }
+
+    /** L1: a collected lot is packed once and lifted once. L2: it is packed before it is lifted. */
+    private void addLotLimits(Lot lot) {
+        BoolVar isCollected = collected.get(lot.id());
+        model.addEquality(countPacks(pack -> pack.lot == lot), isCollected);
+        model.addEquality(countLifts(lift -> lift.lot == lot), isCollected);
+        for (int day = lot.readyDay(); day < lot.sowByDay(); day++) {
+            int today = day;
+            // If it is lifted by today, it must be packed by today.
+            model.addLessOrEqual(
+                    countLifts(lift -> lift.lot == lot && lift.day <= today),
+                    countPacks(pack -> pack.lot == lot && pack.day <= today));
+        }
+    }
+
+    /** L3 */
+    private void addBalerLimits() {
+        for (Baler baler : data.balers()) {
+            for (int day = 0; day <= MockData.LAST_DAY; day++) {
+                LinearExprBuilder tonnes = LinearExpr.newBuilder();
+                for (Pack pack : packs) {
+                    if (pack.baler == baler && pack.day == day) {
+                        tonnes.addTerm(pack.yes, pack.lot.tonnes());
+                    }
+                }
+                model.addLessOrEqual(tonnes, Limits.BALER_TONNES_PER_DAY);
+            }
+        }
+    }
+
+    /** L4. The solver needs whole numbers, so hours are counted in hundredths and rounded up. */
+    private void addTruckLimits() {
+        for (int day = 0; day <= MockData.LAST_DAY; day++) {
+            LinearExprBuilder hundredths = LinearExpr.newBuilder();
+            for (Lift lift : lifts) {
+                if (lift.day == day) {
+                    hundredths.addTerm(lift.yes, (long) Math.ceil(Travel.truckHours(lift.lot, lift.buyer) * 100));
+                }
+            }
+            model.addLessOrEqual(hundredths, data.trucks() * Limits.HOURS_PER_TRUCK_PER_DAY * 100L);
+        }
+    }
+
+    /** L5 and L6 */
+    private void addBuyerLimits() {
+        for (Buyer buyer : data.buyers()) {
+            LinearExprBuilder total = LinearExpr.newBuilder();
+            for (int day = 0; day <= MockData.LAST_DAY; day++) {
+                LinearExprBuilder daily = LinearExpr.newBuilder();
+                for (Lift lift : lifts) {
+                    if (lift.buyer == buyer && lift.day == day) {
+                        daily.addTerm(lift.yes, lift.lot.tonnes());
+                        total.addTerm(lift.yes, lift.lot.tonnes());
+                    }
+                }
+                model.addLessOrEqual(daily, buyer.dailyTonnes());
+            }
+            model.addLessOrEqual(total, buyer.totalTonnes());
+        }
+    }
+
+    /** Goal: tonnes left in the fields. */
+    LinearExpr strawLeft() {
+        LinearExprBuilder tonnes = LinearExpr.newBuilder();
+        for (Lot lot : data.lots()) {
+            tonnes.add(lot.tonnes());
+            tonnes.addTerm(collected.get(lot.id()), -lot.tonnes());
+        }
+        return tonnes.build();
+    }
+
+    /** Goal: truck distance, in whole metres. */
+    LinearExpr truckMetres() {
+        LinearExprBuilder metres = LinearExpr.newBuilder();
+        for (Lift lift : lifts) {
+            metres.addTerm(lift.yes, Math.round(Travel.truckKm(lift.lot, lift.buyer) * 1000));
+        }
+        return metres.build();
+    }
+
+    /** Tells the solver where to start looking. It is only advice. */
+    void hint(List<LotPlan> lotPlans) {
+        Map<String, LotPlan> byLot = new HashMap<>();
+        for (LotPlan lotPlan : lotPlans) {
+            // Here a lot that is packed but never lifted counts as not collected at all.
+            if (lotPlan.liftDay() != null) {
+                byLot.put(lotPlan.lotId(), lotPlan);
+            }
+        }
+        model.clearHints();
+        collected.forEach((lotId, yes) -> model.addHint(yes, byLot.containsKey(lotId) ? 1 : 0));
+        for (Pack pack : packs) {
+            LotPlan plan = byLot.get(pack.lot.id());
+            boolean yes = plan != null && plan.balerId().equals(pack.baler.id()) && plan.baleDay() == pack.day;
+            model.addHint(pack.yes, yes ? 1 : 0);
+        }
+        for (Lift lift : lifts) {
+            LotPlan plan = byLot.get(lift.lot.id());
+            boolean yes = plan != null && plan.buyerId().equals(lift.buyer.id()) && plan.liftDay() == lift.day;
+            model.addHint(lift.yes, yes ? 1 : 0);
+        }
+    }
+
+    /** Turns the solver's yes answers back into one entry for each lot. */
+    List<LotPlan> read(CpSolver solver) {
+        Map<String, Pack> packOf = new HashMap<>();
+        Map<String, Lift> liftOf = new HashMap<>();
+        packs.stream().filter(pack -> solver.booleanValue(pack.yes)).forEach(pack -> packOf.put(pack.lot.id(), pack));
+        lifts.stream().filter(lift -> solver.booleanValue(lift.yes)).forEach(lift -> liftOf.put(lift.lot.id(), lift));
+
+        List<LotPlan> lotPlans = new ArrayList<>();
+        for (Lot lot : data.lots()) {
+            Pack pack = packOf.get(lot.id());
+            Lift lift = liftOf.get(lot.id());
+            lotPlans.add(pack == null
+                    ? new LotPlan(lot.id(), null, null, null, null)
+                    : new LotPlan(lot.id(), pack.baler.id(), pack.day, lift.buyer.id(), lift.day));
+        }
+        return lotPlans;
+    }
+
+    private LinearExpr countPacks(Predicate<Pack> wanted) {
+        return LinearExpr.sum(packs.stream().filter(wanted).map(Pack::yes).toArray(BoolVar[]::new));
+    }
+
+    private LinearExpr countLifts(Predicate<Lift> wanted) {
+        return LinearExpr.sum(lifts.stream().filter(wanted).map(Lift::yes).toArray(BoolVar[]::new));
+    }
+}

@@ -17,7 +17,7 @@ final class PlanResults {
 
     private PlanResults() {}
 
-    static Plan finish(PlanKind kind, MockData data, List<LotPlan> lotPlans) {
+    static Plan finish(PlanKind kind, MockData data, List<LotPlan> lotPlans, boolean provenBest) {
         Map<String, Lot> lots = data.lots().stream().collect(Collectors.toMap(Lot::id, Function.identity()));
         Map<String, Buyer> buyers = data.buyers().stream().collect(Collectors.toMap(Buyer::id, Function.identity()));
 
@@ -34,7 +34,7 @@ final class PlanResults {
         for (Baler baler : data.balers()) {
             km += balerKm(baler, lotPlans, lots);
         }
-        return new Plan(kind, List.copyOf(lotPlans), strawLeft, km);
+        return new Plan(kind, List.copyOf(lotPlans), strawLeft, km, provenBest);
     }
 
     /** Start point, then the lots day by day, nearest lot first. No return trip. */

@@ -115,7 +115,7 @@ class PlanCheckerTest {
     }
 
     private static Plan plan(int strawLeft, double km, LotPlan... lots) {
-        return new Plan(PlanKind.OURS, List.of(lots), strawLeft, km);
+        return new Plan(PlanKind.OURS, List.of(lots), strawLeft, km, false);
     }
 
     private static MockData season(int trucks, int dailyTonnes, int totalTonnes) {
