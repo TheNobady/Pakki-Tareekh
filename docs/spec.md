@@ -1,6 +1,6 @@
 # Pakki Tareekh: spec
 
-Read the section you need for the current step in [plan.md](plan.md).
+Read the section you need for the current step in [plan.md](plan.md). If the two files disagree, the plan wins.
 
 ## 1. Words used in code and on screen
 
@@ -24,7 +24,7 @@ Use `new java.util.Random(seed)`. The default seed is 10. Do not search for a se
 
 | Value | Rule |
 | --- | --- |
-| Area | 45 km × 45 km. Store positions as `x`, `y` in km. No latitude or longitude |
+| Area | 45 km × 45 km. South-west corner at 30.00 N, 75.40 E. Store positions as `x`, `y` in km from that corner |
 | Villages | 6 centres, uniform from 5 to 40 km on each axis: Keharpur, Sonkhera, Neelwal, Jandgarh, Motipind, Rattanwas |
 | Lots | 44, `L01` to `L44`. Random village, Gaussian offset with a 4 km standard deviation, kept inside the area |
 | Tonnes | Uniform integer, 18 to 45 |
@@ -38,7 +38,7 @@ Use `new java.util.Random(seed)`. The default seed is 10. Do not search for a se
 | Level | Balers | Trucks | Screen name |
 | --- | --- | --- | --- |
 | `FEW` (default) | 2 | 4 | Few machines |
-| `MORE` | 3 | 5 | More machines |
+| `ENOUGH` | 4 | 7 | Enough machines |
 
 ## 3. Distances
 
@@ -46,7 +46,9 @@ Use `new java.util.Random(seed)`. The default seed is 10. Do not search for a se
 - Trips = `ceil(tonnes / 9)`.
 - Truck km for a lot = 2 × trips × distance to the buyer.
 - Truck hours for a lot = truck km / 25 + trips.
-- The two results of a plan are **straw not collected (t)** and **truck travel (km)**.
+- Baler km = from the start point through its lots day by day, nearest lot first within a day. No return trip.
+- Total travel = truck km + baler km.
+- The two results of a plan are **straw not collected (t)** and **total travel (km)**.
 
 ## 4. Limits every plan must meet
 
@@ -86,28 +88,29 @@ Goals, solved one after the other. After each one, add its result as a limit and
 
 1. Minimum tonnes not collected. The first hint is the URGENT plan.
 2. Minimum truck km.
+3. Shorter baler routes, by moving and swapping lots between balers and days. This is a plain search after the solver, limited to half a second. It must keep every limit in section 4.
 
 Settings:
 
 - `num_workers = 2`, `random_seed = 1`.
-- `max_time_in_seconds` comes from the `SOLVER_SECONDS` environment variable, per goal. The default is 5.
+- `SOLVER_SECONDS` is the total for one solve. The default is 8. Split it evenly across the solver goals to get `max_time_in_seconds`.
 - Accept `OPTIMAL` or `FEASIBLE`. Set `provenBest` only if goal 1 is `OPTIMAL`.
-- If URGENT collects more straw, use the URGENT plan and log a warning.
+- If a manual plan leaves less straw than the solver result, use that manual plan and log a warning.
 - Call `Loader.loadNativeLibraries()` once, at startup.
-- Allow one solve at a time, using a fair `Semaphore(1)`. If a request waits more than 30 seconds, return 429 with `BUSY`.
+- Allow one solve at a time, using a fair `Semaphore(1)`. If a request waits more than 30 seconds, return 503 with `BUSY`.
 
 **Early-no cause.** Use the first one that is true over the lot's allowed days: no baler has room on any day (`NO_BALER`), truck hours are short on every day (`NO_TRUCK`), no buyer has room on any day (`BUYER_FULL`), otherwise `NO_TIME`.
 
 ## 7. Repair (step 9)
 
-Input: baler, `fromDay` (1 to 14), `days` (1 to 7). One stop per season.
+Input: baler, `fromDay` (1 to 14), `days` (1 to 7). One stop per baler. A later stop repairs the current plan and keeps the earlier stops.
 
 1. Lots with `liftDay < fromDay` are done. Fix them exactly as they were.
 2. Lots with `baleDay < fromDay ≤ liftDay` keep their bale slot. Only the lift is planned again.
 3. Every other lot is planned again from `fromDay`, including lots that got an early no.
 4. The stopped baler has no variables on its stopped days.
 
-Goals in order: fewest broken dates, then fewest tonnes not collected, then least truck km. A date holds if the new `liftDay` ≤ the promised clear-by day.
+Goals in order: fewest broken dates, then fewest tonnes not collected, then least truck km, then shorter baler routes as in section 6. A date holds if the new `liftDay` ≤ the promised clear-by day. If the repair fails, keep the old plan and show an error.
 
 | Result for the lot | Status | Farmer's date |
 | --- | --- | --- |
@@ -124,20 +127,20 @@ Tests: lots that are already done never change, `HELD` appears only when the dat
 
 | Method and path | Use | Success |
 | --- | --- | --- |
-| `GET /api/health` | Result of the tiny model solved at startup | 200 `{"solver":"OPTIMAL"}` |
+| `GET /api/health` | Solves a tiny model | 200 `{"solver":"OPTIMAL"}` |
 | `POST /api/seasons` | Body `{"level":"FEW"}` | 201, Season |
 | `GET /api/seasons/{id}` | All board data, including plans and dates | 200, Season |
-| `POST /api/seasons/{id}/plan` | Make the three plans | 200, Season |
+| `POST /api/seasons/{id}/plans` | Make the three plans | 200, Season |
 | `POST /api/seasons/{id}/dates` | Give the dates | 200, Season |
-| `POST /api/seasons/{id}/stop` | Body `{"balerId","fromDay","days"}`. Stop and repair | 200, Season |
+| `POST /api/seasons/{id}/stops` | Body `{"balerId","fromDay","days"}`. Stop and repair | 200, Season |
 | `GET /api/farmer/{token}` | One farmer's date | 200, Farmer |
 
-Season states: `DRAFT` → `PLANNED` → `ISSUED` → `REPAIRED`.
+Season states: `DRAFT` → `PLANNED` → `ISSUED`. A repair keeps the season in `ISSUED`.
 
-Errors use Spring `ProblemDetail` with an extra `code`: `INVALID_INPUT` (400), `NOT_FOUND` (404), `WRONG_STATE` (409), `BUSY` (429).
+Errors use Spring `ProblemDetail` with an extra `code`: `INVALID_INPUT` (400), `NOT_FOUND` (404), `WRONG_STATE` (409), `BUSY` (503).
 
 - Season IDs are random UUIDs. Farmer tokens are 16 bytes from `SecureRandom`, in URL-safe Base64.
-- `InMemorySeasonStore` uses a `ConcurrentHashMap` and keeps the newest 200 seasons.
+- `InMemorySeasonStore` uses a `ConcurrentHashMap` and keeps the newest 500 seasons.
 - All paths outside `/api` that are not files return `index.html`, so page refresh works.
 - The TypeScript types in `web/src/api/types.ts` have the same names as the Java records.
 
@@ -167,7 +170,7 @@ Show a "Mock data" label on every screen.
 
 **Start `/`:** name, one sentence, level select, one button, and a large calendar page.
 
-**Board `/season/:id`:** SVG map on the left, panel on the right, day strip below. On a phone, the panel goes under the map. The panel has the two results, the plan switch, the lot list and the next action. One main button at a time: Make the plan → Give the dates → Stop this baler. The lot list has the same data as the map, so the map is not needed to use the page.
+**Board `/season/:id`:** SVG map on the left, panel on the right, day strip below. On a phone, the panel goes under the map. The panel has the two results, the plan switch, the lot list and the next action. The largest number is **Straw not collected**. One main button at a time: Make the plan → Give the dates. Clicking a baler opens a small panel with the stop day (the day on the strip, at least day 1), the length (4 days by default) and **Stop this baler**. The lot list has the same data as the map, so the map is not needed to use the page.
 
 **Race `/season/:id/race`:** PHONE on the left, OURS on the right. One Play button. 16 days take 12 seconds. Both results count up above each map. A tab changes the left side to URGENT, so the comparison is fair. If both collect the same tonnes, say so and show the difference in travel. If ours travels more, show that too.
 
@@ -183,7 +186,7 @@ Use the first rule that is true. Every state has a pattern or a mark as well as 
 | --- | --- | --- |
 | `d < readyDay` | `GROWING` | Light green |
 | Lifted, and `d > liftDay` | `CLEAR` | Soil brown, white tick |
-| `d > sowByDay` | `MISSED` | Grey, white cross |
+| `d > sowByDay` | `MISSED` | Grey, diagonal lines, white cross |
 | Baled, and `d > baleDay` | `BALED` | Pale straw, three blocks |
 | `sowByDay - d ≤ 2` | `URGENT` | Straw yellow, ember outline |
 | Otherwise | `READY` | Pale straw, short lines |
@@ -192,7 +195,7 @@ This is one pure function, `lotState`, with a Vitest test for each state.
 
 ### Motion
 
-Three moments only: the calendar page tears off when a date is given or moves, the season plays in the race, and a stamp lands on each date that holds. With reduced motion on, skip straight to the end state.
+Three moments only: the calendar page tears off when a farmer's date moves, the season plays in the race, and a stamp lands on each date that holds. With reduced motion on, show the end state and move the race one day at a time.
 
 ## 11. Screen text
 
@@ -201,7 +204,8 @@ Three moments only: the calendar page tears off when a date is given or moves, t
 | Start heading | One firm date for every field |
 | Start sentence | Tell each farmer when the straw will be gone. Keep that date when a machine breaks. |
 | Buttons | Open a mock season · Make the plan · Race the plans · Give the dates · Stop this baler |
-| Results | Straw not collected · Truck travel |
+| Results | Straw not collected · Total travel |
+| Solving | Making the plan. This takes a few seconds. |
 | Proven | The solver proved that no plan collects more straw. |
 | Not proven | This is the best plan found in the time limit. |
 | Repair | {n} of {m} dates hold |
