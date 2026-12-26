@@ -1,0 +1,75 @@
+package pakki.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class SeasonApiTest {
+
+    @Autowired
+    MockMvc mvc;
+
+    @Test
+    void aNewSeasonCanBeReadBack() throws Exception {
+        String created = create("FEW");
+        String id = JsonPath.read(created, "$.id");
+
+        String read = mvc.perform(get("/api/seasons/" + id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("DRAFT"))
+                .andExpect(jsonPath("$.data.level").value("FEW"))
+                .andExpect(jsonPath("$.data.lots.length()").value(44))
+                .andExpect(jsonPath("$.data.balers.length()").value(2))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(read).isEqualTo(created);
+    }
+
+    @Test
+    void twoVisitorsGetTheSameDataInSeparateSeasons() throws Exception {
+        String first = create("FEW");
+        String second = create("FEW");
+
+        assertThat((Object) JsonPath.read(first, "$.data")).isEqualTo(JsonPath.read(second, "$.data"));
+        assertThat((String) JsonPath.read(first, "$.id")).isNotEqualTo(JsonPath.read(second, "$.id"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"level\":\"HUGE\"}", "{}", "not json", ""})
+    void badInputIsRejected(String body) throws Exception {
+        mvc.perform(post("/api/seasons").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+                .andExpect(jsonPath("$.detail").isNotEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/seasons/00000000-0000-0000-0000-000000000000", "/api/seasons/abc", "/api/nothing"})
+    void missingThingsAreNotFound(String path) throws Exception {
+        mvc.perform(get(path))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"))
+                .andExpect(jsonPath("$.detail").isNotEmpty());
+    }
+
+    private String create(String level) throws Exception {
+        return mvc.perform(post("/api/seasons")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"level\":\"" + level + "\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+    }
+}

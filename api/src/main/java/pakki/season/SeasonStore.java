@@ -1,0 +1,12 @@
+package pakki.season;
+
+import java.util.Optional;
+import java.util.UUID;
+
+/** Where seasons are kept. A database could replace the memory version behind this interface. */
+public interface SeasonStore {
+
+    void save(Season season);
+
+    Optional<Season> find(UUID id);
+}
