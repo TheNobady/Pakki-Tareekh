@@ -1,0 +1,220 @@
+# Pakki Tareekh: spec
+
+Read the section you need for the current step in [plan.md](plan.md).
+
+## 1. Words used in code and on screen
+
+| Word | Meaning |
+| --- | --- |
+| Lot | The straw of one group of fields in one village |
+| Ready day | First day a baler can work on the lot |
+| Sow-by day | Last day a truck can remove the straw |
+| Clear-by day | The date the farmer gets: `min(liftDay + 1, sowByDay)`. The extra day is a safety margin |
+| Early no | Telling the farmer that the lot can't be served |
+| PHONE | Manual plan: the first call gets the first machine |
+| URGENT | Manual plan: the nearest sow-by day gets the first machine |
+| OURS | The solver's plan |
+| REPAIR | The new plan after a baler stops |
+
+Days are integers from 0 to 15. Day 0 is 20 October 2026.
+
+## 2. Mock season generator (step 3)
+
+Use `new java.util.Random(seed)`. The default seed is 10. Do not search for a seed that looks better.
+
+| Value | Rule |
+| --- | --- |
+| Area | 45 km × 45 km. Store positions as `x`, `y` in km. No latitude or longitude |
+| Villages | 6 centres, uniform from 5 to 40 km on each axis: Keharpur, Sonkhera, Neelwal, Jandgarh, Motipind, Rattanwas |
+| Lots | 44, `L01` to `L44`. Random village, Gaussian offset with a 4 km standard deviation, kept inside the area |
+| Tonnes | Uniform integer, 18 to 45 |
+| Ready day | `(int) gaussian(4, 2.6)`, limited to 0 to 9 |
+| Sow-by day | Ready day + uniform 4 to 8, limited to 15 |
+| Call rank | Sort by ready day + uniform(-2, 2) |
+| Balers | 45 tonnes a day each. Uniform start position |
+| Trucks | 9 tonnes a trip, 10 hours a day, 25 km/h, 1 hour to load and unload each trip |
+| Buyers | Pellet plant (70 t/day, 750 t total), Power plant (60, 550), Paper mill (45, 400). Uniform position |
+
+| Level | Balers | Trucks | Screen name |
+| --- | --- | --- | --- |
+| `FEW` (default) | 2 | 4 | Few machines |
+| `MORE` | 3 | 5 | More machines |
+
+## 3. Distances
+
+- Distance = straight line × 1.3.
+- Trips = `ceil(tonnes / 9)`.
+- Truck km for a lot = 2 × trips × distance to the buyer.
+- Truck hours for a lot = truck km / 25 + trips.
+- The two results of a plan are **straw not collected (t)** and **truck travel (km)**.
+
+## 4. Limits every plan must meet
+
+| No. | Limit |
+| --- | --- |
+| L1 | A collected lot has exactly one bale day and one lift day, both from its ready day to its sow-by day |
+| L2 | Bale day ≤ lift day |
+| L3 | Each baler packs at most 45 t a day |
+| L4 | Truck hours each day ≤ trucks × 10 |
+| L5 | Each buyer takes at most its daily tonnes |
+| L6 | Each buyer takes at most its total tonnes |
+| L7 | No baler works on a day when it is stopped |
+
+`PlanChecker` recalculates all of these and both results from the raw data. It must not share code with the planners. If a plan fails, return an error and keep the previous plan.
+
+## 5. Manual planners (step 4)
+
+Both use the same procedure. Only the sort order differs. For each day:
+
+1. List the ready lots that are not baled and not past their sow-by day. PHONE sorts by call rank. URGENT sorts by sow-by day, then larger tonnes.
+2. Give each lot the nearest baler with enough capacity left that day. The baler moves to that lot.
+3. List the baled lots that are not lifted and not past their sow-by day. PHONE sorts by bale day, then call rank. URGENT sorts by sow-by day.
+4. Send each lot to the nearest buyer that has daily and total room, if truck hours allow.
+
+A lot that is baled but never lifted counts as not collected. Keep its bale day so the map can show the bales left in the field.
+
+## 6. Our planner (step 5)
+
+CP-SAT model. Create variables only for days from the ready day to the sow-by day.
+
+- `x[lot, baler, day]`: this baler packs the lot on this day.
+- `y[lot, buyer, day]`: trucks take the lot to this buyer on this day.
+- `z[lot]`: the lot is collected. Sum of `x` = `z`, and sum of `y` = `z`.
+- L2 to L7 are linear constraints. For L4, use integers: hours × 100, rounded up.
+
+Goals, solved one after the other. After each one, add its result as a limit and pass the solution on as a hint.
+
+1. Minimum tonnes not collected. The first hint is the URGENT plan.
+2. Minimum truck km.
+
+Settings:
+
+- `num_workers = 2`, `random_seed = 1`.
+- `max_time_in_seconds` comes from the `SOLVER_SECONDS` environment variable, per goal. The default is 5.
+- Accept `OPTIMAL` or `FEASIBLE`. Set `provenBest` only if goal 1 is `OPTIMAL`.
+- If URGENT collects more straw, use the URGENT plan and log a warning.
+- Call `Loader.loadNativeLibraries()` once, at startup.
+- Allow one solve at a time, using a fair `Semaphore(1)`. If a request waits more than 30 seconds, return 429 with `BUSY`.
+
+**Early-no cause.** Use the first one that is true over the lot's allowed days: no baler has room on any day (`NO_BALER`), truck hours are short on every day (`NO_TRUCK`), no buyer has room on any day (`BUYER_FULL`), otherwise `NO_TIME`.
+
+## 7. Repair (step 9)
+
+Input: baler, `fromDay` (1 to 14), `days` (1 to 7). One stop per season.
+
+1. Lots with `liftDay < fromDay` are done. Fix them exactly as they were.
+2. Lots with `baleDay < fromDay ≤ liftDay` keep their bale slot. Only the lift is planned again.
+3. Every other lot is planned again from `fromDay`, including lots that got an early no.
+4. The stopped baler has no variables on its stopped days.
+
+Goals in order: fewest broken dates, then fewest tonnes not collected, then least truck km. A date holds if the new `liftDay` ≤ the promised clear-by day.
+
+| Result for the lot | Status | Farmer's date |
+| --- | --- | --- |
+| Had a date, and it holds | `HELD` | Unchanged |
+| Had a date, now lifted later | `MOVED` | New clear-by day |
+| Had a date, now not collected | `REFUSED` | None |
+| Had an early no, now collected | `PROMISED` | New clear-by day |
+
+Before any repair, lots are `PROMISED` or `REFUSED`.
+
+Tests: lots that are already done never change, `HELD` appears only when the date really holds, and the checker passes for seeds 1 to 10 at both levels.
+
+## 8. API
+
+| Method and path | Use | Success |
+| --- | --- | --- |
+| `GET /api/health` | Result of the tiny model solved at startup | 200 `{"solver":"OPTIMAL"}` |
+| `POST /api/seasons` | Body `{"level":"FEW"}` | 201, Season |
+| `GET /api/seasons/{id}` | All board data, including plans and dates | 200, Season |
+| `POST /api/seasons/{id}/plan` | Make the three plans | 200, Season |
+| `POST /api/seasons/{id}/dates` | Give the dates | 200, Season |
+| `POST /api/seasons/{id}/stop` | Body `{"balerId","fromDay","days"}`. Stop and repair | 200, Season |
+| `GET /api/farmer/{token}` | One farmer's date | 200, Farmer |
+
+Season states: `DRAFT` → `PLANNED` → `ISSUED` → `REPAIRED`.
+
+Errors use Spring `ProblemDetail` with an extra `code`: `INVALID_INPUT` (400), `NOT_FOUND` (404), `WRONG_STATE` (409), `BUSY` (429).
+
+- Season IDs are random UUIDs. Farmer tokens are 16 bytes from `SecureRandom`, in URL-safe Base64.
+- `InMemorySeasonStore` uses a `ConcurrentHashMap` and keeps the newest 200 seasons.
+- All paths outside `/api` that are not files return `index.html`, so page refresh works.
+- The TypeScript types in `web/src/api/types.ts` have the same names as the Java records.
+
+## 9. Docker and hosting (steps 1 and 2)
+
+- Three build stages: build `web` with Node and pnpm; build the jar with Maven and Java 21, with the web build copied into `static/`; run on a Java 21 JRE.
+- Do not use Alpine images. The solver's native library needs glibc.
+- `server.port=${PORT:8080}`. Run as a non-root user.
+- Start with `-Xmx384m` on Railway and `-Xmx256m` on Render.
+- For local work, the Vite dev server proxies `/api` to `localhost:8080`.
+
+## 10. Screens
+
+**Look:** a wall calendar. The farmer gets one calendar page. Everything else stays quiet. No gradients on text, no glass, no purple, no emoji icons. Font: Mukta (Latin and Devanagari), with tabular numbers.
+
+| Colour | Hex | Use |
+| --- | --- | --- |
+| night | `#14452F` | Headings, top bar, calendar head |
+| leaf | `#2E7D4F` | Main button |
+| straw | `#F2B01E` | Selected item, urgent lot |
+| ember | `#C23B20` | Stopped baler, errors |
+| soil | `#8A5A34` | Cleared field |
+| mist | `#EAF3EC` | Map ground, quiet panels |
+| ink | `#1B2A1F` | Text |
+
+Show a "Mock data" label on every screen.
+
+**Start `/`:** name, one sentence, level select, one button, and a large calendar page.
+
+**Board `/season/:id`:** SVG map on the left, panel on the right, day strip below. On a phone, the panel goes under the map. The panel has the two results, the plan switch, the lot list and the next action. One main button at a time: Make the plan → Give the dates → Stop this baler. The lot list has the same data as the map, so the map is not needed to use the page.
+
+**Race `/season/:id/race`:** PHONE on the left, OURS on the right. One Play button. 16 days take 12 seconds. Both results count up above each map. A tab changes the left side to URGENT, so the comparison is fair. If both collect the same tonnes, say so and show the difference in travel. If ours travels more, show that too.
+
+**Farmer `/f/:token`:** one calendar page with month, day number and weekday. Below it, one sentence and two steps with dates. Hindi by default, with an English tab. It reads the API again every 3 seconds. For an early no, show the reason and the alternative instead of a date.
+
+**Every screen:** a loading state, an error with **Try again**, and a "This season does not exist" page with a button to open a new one. Controls are at least 44 px high.
+
+### How a lot looks on day `d`
+
+Use the first rule that is true. Every state has a pattern or a mark as well as a colour.
+
+| Rule | State | Look |
+| --- | --- | --- |
+| `d < readyDay` | `GROWING` | Light green |
+| Lifted, and `d > liftDay` | `CLEAR` | Soil brown, white tick |
+| `d > sowByDay` | `MISSED` | Grey, white cross |
+| Baled, and `d > baleDay` | `BALED` | Pale straw, three blocks |
+| `sowByDay - d ≤ 2` | `URGENT` | Straw yellow, ember outline |
+| Otherwise | `READY` | Pale straw, short lines |
+
+This is one pure function, `lotState`, with a Vitest test for each state.
+
+### Motion
+
+Three moments only: the calendar page tears off when a date is given or moves, the season plays in the race, and a stamp lands on each date that holds. With reduced motion on, skip straight to the end state.
+
+## 11. Screen text
+
+| Place | Text |
+| --- | --- |
+| Start heading | One firm date for every field |
+| Start sentence | Tell each farmer when the straw will be gone. Keep that date when a machine breaks. |
+| Buttons | Open a mock season · Make the plan · Race the plans · Give the dates · Stop this baler |
+| Results | Straw not collected · Truck travel |
+| Proven | The solver proved that no plan collects more straw. |
+| Not proven | This is the best plan found in the time limit. |
+| Repair | {n} of {m} dates hold |
+
+| Farmer page | Hindi | English |
+| --- | --- | --- |
+| Date | आपका खेत इस तारीख तक खाली हो जाएगा। | Your field will be empty by this date. |
+| Step 1 | बेलर आएगा | Baler comes |
+| Step 2 | ट्रक आएगा | Truck comes |
+| Held | आपकी तारीख वही है। | Your date did not change. |
+| Moved | आपकी तारीख बदल गई है। | Your date changed. |
+| Early no | हम इस बार समय पर पराली नहीं उठा सकते। | We cannot remove the straw in time this season. |
+| Alternative | आज ही केंद्र से सुपर सीडर के बारे में पूछें। | Ask your centre about a Super Seeder today. |
+| Mock | यह नमूना डेटा है। | This is mock data. |
+
+Early-no reasons in English: No baler is free before your sowing date. / No truck is free before your sowing date. / The buyers cannot take more straw before your sowing date. / There is not enough time before your sowing date. Ojas writes or checks the Hindi versions.
