@@ -10,7 +10,6 @@ import java.util.stream.IntStream;
 public final class MockDataGenerator {
 
     public static final long DEFAULT_SEED = 10;
-    public static final int LAST_DAY = 15;
 
     private static final double AREA_KM = 45;
     private static final int LOT_COUNT = 44;
@@ -46,7 +45,7 @@ public final class MockDataGenerator {
             double y = Math.clamp(gaussian(random, village.y(), 4), 0, AREA_KM);
             int tonnes = random.nextInt(18, 46);
             int readyDay = Math.clamp((int) gaussian(random, 4, 2.6), 0, 9);
-            int sowByDay = Math.min(readyDay + random.nextInt(4, 9), LAST_DAY);
+            int sowByDay = Math.min(readyDay + random.nextInt(4, 9), MockData.LAST_DAY);
             double callTime = readyDay + uniform(random, -2, 2);
             Lot lot = new Lot("L%02d".formatted(n), village.name(), x, y, tonnes, readyDay, sowByDay, 0);
             calls.add(new Call(lot, callTime));

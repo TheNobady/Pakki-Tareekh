@@ -10,4 +10,8 @@ public record MockData(
         List<Lot> lots,
         List<Buyer> buyers,
         List<Baler> balers,
-        int trucks) {}
+        int trucks) {
+
+    /** Days run from 0 to 15. */
+    public static final int LAST_DAY = 15;
+}
