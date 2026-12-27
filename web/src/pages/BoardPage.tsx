@@ -3,7 +3,10 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError, getSeason } from '../api/client'
 import type { PlanKind, Season } from '../api/types'
+import { DayStrip } from '../board/DayStrip'
 import { PlanPanel } from '../board/PlanPanel'
+import { lotState } from '../map/lotState'
+import { MapLegend } from '../map/MapLegend'
 import { SeasonMap } from '../map/SeasonMap'
 import { mainButton } from '../ui/buttonStyle'
 import { Message } from '../ui/Message'
@@ -42,7 +45,17 @@ export function BoardPage() {
 
 function Board({ season }: { season: Season }) {
   const [selected, setSelected] = useState<PlanKind>('OURS')
+  const [day, setDay] = useState(0)
+  // Before there is a plan, the map shows what happens if no machine comes.
+  const plan = season.plans.find((each) => each.kind === selected)
   const { lots, balers, trucks, buyers } = season.data
+  const states = lots.map((lot) =>
+    lotState(
+      lot,
+      plan?.lots.find((each) => each.lotId === lot.id),
+      day,
+    ),
+  )
   const tonnes = lots.reduce((sum, lot) => sum + lot.tonnes, 0)
   const facts = [
     ['Straw lots', lots.length],
@@ -53,7 +66,11 @@ function Board({ season }: { season: Season }) {
   ]
   return (
     <main className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[1fr_22rem]">
-      <SeasonMap data={season.data} />
+      <div className="space-y-4">
+        <SeasonMap data={season.data} states={states} />
+        <DayStrip day={day} onChange={setDay} />
+        <MapLegend states={states} />
+      </div>
       <section>
         <h1 className="text-2xl font-bold text-night">Mock season</h1>
         <div className="mt-4">
