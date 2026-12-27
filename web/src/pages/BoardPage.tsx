@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError, getSeason } from '../api/client'
-import type { Season } from '../api/types'
+import type { PlanKind, Season } from '../api/types'
+import { PlanPanel } from '../board/PlanPanel'
 import { SeasonMap } from '../map/SeasonMap'
 import { mainButton } from '../ui/buttonStyle'
 import { Message } from '../ui/Message'
@@ -10,9 +12,7 @@ export function BoardPage() {
   const { id = '' } = useParams()
   const season = useQuery({ queryKey: ['season', id], queryFn: () => getSeason(id) })
 
-  if (season.data) {
-    return <Board season={season.data} />
-  }
+  // This comes first, because an open board can lose its season when the server restarts.
   if (season.error instanceof ApiError && season.error.code === 'NOT_FOUND') {
     return (
       <Message title="This season does not exist">
@@ -22,6 +22,9 @@ export function BoardPage() {
         </Link>
       </Message>
     )
+  }
+  if (season.data) {
+    return <Board season={season.data} />
   }
   // While "Try again" runs, the error stays and the button shows that something is happening.
   if (season.error) {
@@ -38,6 +41,7 @@ export function BoardPage() {
 }
 
 function Board({ season }: { season: Season }) {
+  const [selected, setSelected] = useState<PlanKind>('OURS')
   const { lots, balers, trucks, buyers } = season.data
   const tonnes = lots.reduce((sum, lot) => sum + lot.tonnes, 0)
   const facts = [
@@ -52,7 +56,10 @@ function Board({ season }: { season: Season }) {
       <SeasonMap data={season.data} />
       <section>
         <h1 className="text-2xl font-bold text-night">Mock season</h1>
-        <dl className="mt-3 divide-y divide-ink/15">
+        <div className="mt-4">
+          <PlanPanel season={season} selected={selected} onSelect={setSelected} />
+        </div>
+        <dl className="mt-6 divide-y divide-ink/15">
           {facts.map(([name, value]) => (
             <div key={name} className="flex justify-between py-2">
               <dt>{name}</dt>

@@ -22,6 +22,10 @@ export function getSeason(id: string): Promise<Season> {
   return request(`/api/seasons/${encodeURIComponent(id)}`)
 }
 
+export function makePlans(id: string): Promise<Season> {
+  return request(`/api/seasons/${encodeURIComponent(id)}/plans`, { method: 'POST' })
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response
   try {

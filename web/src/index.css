@@ -9,6 +9,14 @@
   --color-soil: #8a5a34;
   --color-mist: #eaf3ec;
   --color-ink: #1b2a1f;
+
+  /* A bar that moves while the solver works. We can't know how much is left. */
+  --animate-working: working 1.4s ease-in-out infinite alternate;
+  @keyframes working {
+    to {
+      transform: translateX(200%);
+    }
+  }
 }
 
 body {
