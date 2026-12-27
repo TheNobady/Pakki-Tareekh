@@ -1,29 +1,28 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { makePlans } from '../api/client'
 import type { PlanKind, Season } from '../api/types'
 import { mainButton, secondButton } from '../ui/buttonStyle'
+import { GiveDates } from './GiveDates'
 import { comparison, km, PLAN_NAMES, tonnes } from './planText'
+import { useSeasonAction } from './useSeasonAction'
 
-type Props = { season: Season; selected: PlanKind; onSelect: (kind: PlanKind) => void }
+type Props = {
+  season: Season
+  selected: PlanKind
+  onSelect: (kind: PlanKind) => void
+  onSelectLot: (lotId: string | null) => void
+  /** The chosen farmer's card. It sits high, so the QR code is in view on a laptop. */
+  children: ReactNode
+}
 
 /** The next action, and the results once there are plans. */
-export function PlanPanel({ season, selected, onSelect }: Props) {
-  return season.plans.length === 0 ? (
-    <MakePlan seasonId={season.id} />
-  ) : (
-    <Results season={season} selected={selected} onSelect={onSelect} />
-  )
+export function PlanPanel(props: Props) {
+  return props.season.plans.length === 0 ? <MakePlan seasonId={props.season.id} /> : <Results {...props} />
 }
 
 function MakePlan({ seasonId }: { seasonId: string }) {
-  const queryClient = useQueryClient()
-  const make = useMutation({
-    mutationFn: () => makePlans(seasonId),
-    onSuccess: (season) => queryClient.setQueryData(['season', seasonId], season),
-    // The season may have changed in another tab, or be gone. Load it again to show what is true now.
-    onError: () => queryClient.invalidateQueries({ queryKey: ['season', seasonId] }),
-  })
+  const make = useSeasonAction(seasonId, () => makePlans(seasonId))
   return (
     <div>
       <button className={`${mainButton} w-full`} disabled={make.isPending} onClick={() => make.mutate()}>
@@ -48,7 +47,7 @@ function MakePlan({ seasonId }: { seasonId: string }) {
   )
 }
 
-function Results({ season, selected, onSelect }: Props) {
+function Results({ season, selected, onSelect, onSelectLot, children }: Props) {
   const plan = season.plans.find((each) => each.kind === selected)!
   const total = season.data.lots.reduce((sum, lot) => sum + lot.tonnes, 0)
   return (
@@ -59,6 +58,14 @@ function Results({ season, selected, onSelect }: Props) {
       <p className="mt-3">
         Total travel <span className="text-2xl font-bold">{km(plan.travelKm)}</span>
       </p>
+
+      <div className="mt-5 space-y-3">
+        <GiveDates season={season} onSelectLot={onSelectLot} />
+        <Link to={`/season/${season.id}/race`} className={`${secondButton} w-full`}>
+          Race the plans
+        </Link>
+        {children}
+      </div>
 
       <fieldset className="mt-5">
         <legend className="font-bold">Compare the plans</legend>
@@ -85,10 +92,6 @@ function Results({ season, selected, onSelect }: Props) {
           ))}
         </div>
       </fieldset>
-
-      <Link to={`/season/${season.id}/race`} className={`${secondButton} mt-4 w-full`}>
-        Race the plans
-      </Link>
 
       {plan.kind === 'OURS' && (
         <div className="mt-4 space-y-2">

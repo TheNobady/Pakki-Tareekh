@@ -26,6 +26,10 @@ export function makePlans(id: string): Promise<Season> {
   return request(`/api/seasons/${encodeURIComponent(id)}/plans`, { method: 'POST' })
 }
 
+export function giveDates(id: string): Promise<Season> {
+  return request(`/api/seasons/${encodeURIComponent(id)}/dates`, { method: 'POST' })
+}
+
 export function getFarmer(token: string): Promise<Farmer> {
   return request(`/api/farmer/${encodeURIComponent(token)}`)
 }

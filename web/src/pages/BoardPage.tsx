@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { PlanKind, Season } from '../api/types'
 import { DayStrip } from '../board/DayStrip'
+import { FarmerCard } from '../board/FarmerCard'
 import { LotList } from '../board/LotList'
 import { PlanPanel } from '../board/PlanPanel'
 import { lotStates } from '../map/lotState'
@@ -20,6 +21,8 @@ function Board({ season }: { season: Season }) {
   const plan = season.plans.find((each) => each.kind === selected)
   const { lots, balers, trucks, buyers } = season.data
   const states = lotStates(lots, plan, day)
+  const farmerLot = lots.find((lot) => lot.id === selectedLot)
+  const farmerDate = season.dates.find((date) => date.lotId === selectedLot)
   const tonnes = lots.reduce((sum, lot) => sum + lot.tonnes, 0)
   const facts = [
     ['Straw lots', lots.length],
@@ -38,7 +41,9 @@ function Board({ season }: { season: Season }) {
       <section>
         <h1 className="text-2xl font-bold text-night">Mock season</h1>
         <div className="mt-4">
-          <PlanPanel season={season} selected={selected} onSelect={setSelected} />
+          <PlanPanel season={season} selected={selected} onSelect={setSelected} onSelectLot={setSelectedLot}>
+            {farmerLot && farmerDate && <FarmerCard lot={farmerLot} date={farmerDate} />}
+          </PlanPanel>
         </div>
         <div className="mt-6">
           <LotList
@@ -47,6 +52,7 @@ function Board({ season }: { season: Season }) {
             states={states}
             selectedLot={selectedLot}
             onSelect={setSelectedLot}
+            hasDates={season.dates.length > 0}
           />
         </div>
         <dl className="mt-6 divide-y divide-ink/15">

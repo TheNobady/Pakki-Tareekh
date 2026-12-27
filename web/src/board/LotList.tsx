@@ -10,14 +10,17 @@ type Props = {
   states: LotState[]
   selectedLot: string | null
   onSelect: (lotId: string | null) => void
+  hasDates: boolean
 }
 
 /** The same facts as the map, in words. Choosing a lot marks it on the map. */
-export function LotList({ data, plan, states, selectedLot, onSelect }: Props) {
+export function LotList({ data, plan, states, selectedLot, onSelect, hasDates }: Props) {
   return (
     <div>
       <h2 className="font-bold">Straw lots</h2>
-      <p className="text-sm">Choose a lot to find it on the map.</p>
+      <p className="text-sm">
+        {hasDates ? "Choose a lot to see its farmer's date and QR code." : 'Choose a lot to find it on the map.'}
+      </p>
       {/* On a wide screen the list scrolls on its own, so the map stays in view. */}
       <ul className="mt-2 divide-y divide-ink/15 rounded border border-ink/30 lg:max-h-96 lg:overflow-y-auto">
         {data.lots.map((lot, index) => {
