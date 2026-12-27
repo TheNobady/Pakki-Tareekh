@@ -7,13 +7,14 @@ import { LotMark } from './LotMark'
 export function MapLegend({ states }: { states: LotState[] }) {
   return (
     <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-      {LOT_STATES.map(({ state, name }) => (
+      {LOT_STATES.map(({ state, name, hint }) => (
         <li key={state} className="flex items-center gap-2">
           <svg viewBox="-9 -9 18 18" className="size-5" aria-hidden="true">
             <LotMark state={state} />
           </svg>
           <span>
-            {name}: <b>{states.filter((each) => each === state).length}</b>
+            {name}
+            {hint}: <b>{states.filter((each) => each === state).length}</b>
           </span>
         </li>
       ))}

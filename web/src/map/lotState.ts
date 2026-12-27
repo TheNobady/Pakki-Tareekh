@@ -3,10 +3,10 @@ import type { Lot, LotPlan } from '../api/types'
 export type LotState = 'GROWING' | 'READY' | 'URGENT' | 'BALED' | 'CLEAR' | 'MISSED'
 
 /** In the order a lot goes through them. */
-export const LOT_STATES: { state: LotState; name: string }[] = [
+export const LOT_STATES: { state: LotState; name: string; hint?: string }[] = [
   { state: 'GROWING', name: 'Growing' },
   { state: 'READY', name: 'Ready' },
-  { state: 'URGENT', name: 'Urgent, 2 days or fewer left' },
+  { state: 'URGENT', name: 'Urgent', hint: ', 2 days or fewer left' },
   { state: 'BALED', name: 'Packed' },
   { state: 'CLEAR', name: 'Clear' },
   { state: 'MISSED', name: 'Missed' },

@@ -8,11 +8,14 @@ const SIZE = AREA_KM * UNITS_PER_KM
 /** Room around the area, so names at the edge are not cut off. */
 const MARGIN = 28
 
+type Props = { data: MockData; states: LotState[]; selectedLot?: string | null }
+
 /**
  * Our own drawing. The villages are invented, so real map tiles would mislead.
  * states has one entry for each lot, in the same order as data.lots.
  */
-export function SeasonMap({ data, states }: { data: MockData; states: LotState[] }) {
+export function SeasonMap({ data, states, selectedLot }: Props) {
+  const selected = data.lots.find((lot) => lot.id === selectedLot)
   return (
     <svg
       viewBox={`${-MARGIN} ${-MARGIN} ${SIZE + 2 * MARGIN} ${SIZE + 2 * MARGIN}`}
@@ -44,11 +47,23 @@ export function SeasonMap({ data, states }: { data: MockData; states: LotState[]
           <Name place={baler} text={baler.id} dy={29} />
         </g>
       ))}
+      {selected && <SelectedRing place={selected} />}
     </svg>
   )
 }
 
 type Place = { x: number; y: number }
+
+/** Drawn last, so nothing covers it. The dark edge keeps it clear on any colour. */
+function SelectedRing({ place }: { place: Place }) {
+  const { x, y } = toMap(place)
+  return (
+    <g className="fill-none">
+      <circle cx={x} cy={y} r={16} className="stroke-ink stroke-[6]" />
+      <circle cx={x} cy={y} r={16} className="stroke-straw stroke-[3.5]" />
+    </g>
+  )
+}
 
 function Marker(props: { place: Place; className: string; icon: typeof Factory; iconClass: string }) {
   const { x, y } = toMap(props.place)
