@@ -223,4 +223,11 @@ Three moments only: the calendar page tears off when a farmer's date moves, the 
 | Alternative | आज ही केंद्र से सुपर सीडर के बारे में पूछें। | Ask your centre about a Super Seeder today. |
 | Mock | यह नमूना डेटा है। | This is mock data. |
 
-Early-no reasons in English: No baler is free before your sowing date. / No truck is free before your sowing date. / The buyers cannot take more straw before your sowing date. / There is not enough time before your sowing date. Ojas writes or checks the Hindi versions.
+| Early-no reason | Hindi | English |
+| --- | --- | --- |
+| `NO_BALER` | आपकी बुवाई की तारीख से पहले कोई बेलर खाली नहीं है। | No baler is free before your sowing date. |
+| `NO_TRUCK` | आपकी बुवाई की तारीख से पहले कोई ट्रक खाली नहीं है। | No truck is free before your sowing date. |
+| `BUYER_FULL` | आपकी बुवाई की तारीख से पहले खरीदार और पराली नहीं ले सकते। | The buyers cannot take more straw before your sowing date. |
+| `NO_TIME` | आपकी बुवाई की तारीख से पहले समय कम है। | There is not enough time before your sowing date. |
+
+Ojas checks every Hindi line before it goes on the page.

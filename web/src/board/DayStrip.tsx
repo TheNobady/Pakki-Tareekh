@@ -1,12 +1,11 @@
-import { calendarDay } from '../dates'
+import { calendarDay, longDate } from '../dates'
 
 /** One stop after the last day (15), so work done on the last day shows too. */
 export const END = 16
 const STOPS = Array.from({ length: END + 1 }, (_, day) => day)
 
 export function dayName(day: number) {
-  const { weekday, dayNumber, month } = calendarDay(day)
-  return day === END ? 'End of the season' : `${weekday}, ${dayNumber} ${month}`
+  return day === END ? 'End of the season' : longDate(day)
 }
 
 /** Moves the map through the season. It is a normal slider, so the arrow keys work too. */

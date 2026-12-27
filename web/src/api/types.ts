@@ -47,4 +47,26 @@ export type Plan = {
   provenBest: boolean
 }
 
-export type Season = { id: string; state: SeasonState; data: MockData; plans: Plan[] }
+export type DateStatus = 'PROMISED' | 'REFUSED'
+export type EarlyNo = 'NO_BALER' | 'NO_TRUCK' | 'BUYER_FULL' | 'NO_TIME'
+
+export type LotDate = {
+  lotId: string
+  token: string
+  status: DateStatus
+  clearByDay: number | null
+  earlyNo: EarlyNo | null
+}
+
+export type Farmer = {
+  lotId: string
+  village: string
+  tonnes: number
+  status: DateStatus
+  clearByDay: number | null
+  baleDay: number | null
+  liftDay: number | null
+  earlyNo: EarlyNo | null
+}
+
+export type Season = { id: string; state: SeasonState; data: MockData; plans: Plan[]; dates: LotDate[] }

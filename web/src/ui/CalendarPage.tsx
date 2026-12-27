@@ -1,8 +1,8 @@
 import { calendarDay } from '../dates'
 
 /** One page of a wall calendar. */
-export function CalendarPage({ day }: { day: number }) {
-  const { dayNumber, month, weekday } = calendarDay(day)
+export function CalendarPage({ day, locale }: { day: number; locale?: string }) {
+  const { dayNumber, month, weekday } = calendarDay(day, locale)
   return (
     <div className="w-full max-w-72 overflow-hidden rounded border border-ink/20 bg-white text-center shadow-md">
       <div className="bg-night pt-3 pb-2 text-white">

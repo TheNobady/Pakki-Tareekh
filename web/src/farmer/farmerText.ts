@@ -1,0 +1,69 @@
+import type { EarlyNo } from '../api/types'
+
+export type Language = 'hi' | 'en'
+
+type Text = {
+  /** For dates, in the browser's own calendar words. */
+  locale: string
+  lot: (id: string, village: string, tonnes: number) => string
+  date: string
+  balerComes: string
+  truckComes: string
+  earlyNo: string
+  reasons: Record<EarlyNo, string>
+  alternative: string
+  mock: string
+  loading: string
+  loadFailed: string
+  tryAgain: string
+  badLink: string
+  askCentre: string
+  offline: string
+}
+
+export const FARMER_TEXT: Record<Language, Text> = {
+  hi: {
+    locale: 'hi-IN',
+    lot: (id, village, tonnes) => `लॉट ${id}, ${village}, ${tonnes} टन`,
+    date: 'आपका खेत इस तारीख तक खाली हो जाएगा।',
+    balerComes: 'बेलर आएगा',
+    truckComes: 'ट्रक आएगा',
+    earlyNo: 'हम इस बार समय पर पराली नहीं उठा सकते।',
+    reasons: {
+      NO_BALER: 'आपकी बुवाई की तारीख से पहले कोई बेलर खाली नहीं है।',
+      NO_TRUCK: 'आपकी बुवाई की तारीख से पहले कोई ट्रक खाली नहीं है।',
+      BUYER_FULL: 'आपकी बुवाई की तारीख से पहले खरीदार और पराली नहीं ले सकते।',
+      NO_TIME: 'आपकी बुवाई की तारीख से पहले समय कम है।',
+    },
+    alternative: 'आज ही केंद्र से सुपर सीडर के बारे में पूछें।',
+    mock: 'यह नमूना डेटा है।',
+    loading: 'आपकी तारीख आ रही है…',
+    loadFailed: 'तारीख नहीं मिल पाई। अपना इंटरनेट देखें।',
+    tryAgain: 'फिर कोशिश करें',
+    badLink: 'यह लिंक अब काम नहीं करता।',
+    askCentre: 'केंद्र से नया लिंक माँगें।',
+    offline: 'इंटरनेट नहीं है। यह पिछली बार मिली तारीख है।',
+  },
+  en: {
+    locale: 'en-IN',
+    lot: (id, village, tonnes) => `Lot ${id}, ${village}, ${tonnes} t`,
+    date: 'Your field will be empty by this date.',
+    balerComes: 'Baler comes',
+    truckComes: 'Truck comes',
+    earlyNo: 'We cannot remove the straw in time this season.',
+    reasons: {
+      NO_BALER: 'No baler is free before your sowing date.',
+      NO_TRUCK: 'No truck is free before your sowing date.',
+      BUYER_FULL: 'The buyers cannot take more straw before your sowing date.',
+      NO_TIME: 'There is not enough time before your sowing date.',
+    },
+    alternative: 'Ask your centre about a Super Seeder today.',
+    mock: 'This is mock data.',
+    loading: 'Getting your date…',
+    loadFailed: 'We could not get your date. Check your connection.',
+    tryAgain: 'Try again',
+    badLink: 'This link does not work any more.',
+    askCentre: 'Ask your centre for a new link.',
+    offline: 'No connection. This is the last date we received.',
+  },
+}

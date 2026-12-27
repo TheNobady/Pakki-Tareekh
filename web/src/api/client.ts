@@ -1,4 +1,4 @@
-import type { Level, Season } from './types'
+import type { Farmer, Level, Season } from './types'
 
 /** An error with a message that can go on the screen. */
 export class ApiError extends Error {
@@ -24,6 +24,10 @@ export function getSeason(id: string): Promise<Season> {
 
 export function makePlans(id: string): Promise<Season> {
   return request(`/api/seasons/${encodeURIComponent(id)}/plans`, { method: 'POST' })
+}
+
+export function getFarmer(token: string): Promise<Farmer> {
+  return request(`/api/farmer/${encodeURIComponent(token)}`)
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
