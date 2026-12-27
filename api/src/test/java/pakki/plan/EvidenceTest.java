@@ -2,6 +2,7 @@ package pakki.plan;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.google.ortools.Loader;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -33,6 +34,7 @@ class EvidenceTest {
 
     @Test
     void thirtyRandomSeasons() {
+        Loader.loadNativeLibraries();
         String[] range = System.getProperty("evidence").split("-");
         SolverPlanner solver = new SolverPlanner(8);
         System.out.println("EVIDENCE seed,plan,tonnesLeft,truckKm,travelKm,pakki,dates,waitingDays,held");
