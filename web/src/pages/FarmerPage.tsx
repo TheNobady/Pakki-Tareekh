@@ -36,7 +36,7 @@ export function FarmerPage() {
     content = (
       <>
         <FarmerDate farmer={farmer.data} language={language} />
-        <p role="status" className="mt-6 text-ember">
+        <p role="status" className="mt-6 text-error">
           {farmer.isError && text.offline}
         </p>
       </>
@@ -64,7 +64,7 @@ export function FarmerPage() {
             lang={each.language}
             aria-pressed={language === each.language}
             onClick={() => setLanguage(each.language)}
-            className="min-h-11 cursor-pointer rounded border border-ink/30 px-4 aria-pressed:border-leaf aria-pressed:bg-mist aria-pressed:font-bold"
+            className="min-h-11 cursor-pointer rounded border border-ink/30 px-4 aria-pressed:border-aubergine aria-pressed:bg-sand aria-pressed:font-bold"
           >
             {each.name}
           </button>
@@ -87,7 +87,7 @@ function FarmerDate({ farmer, language }: { farmer: Farmer; language: Language }
         <div className="mt-3">
           <Notice title={text.earlyNo} detail={farmer.earlyNo ? text.reasons[farmer.earlyNo] : undefined} />
         </div>
-        <p className="mt-5 rounded border-l-4 border-leaf bg-mist p-4 text-xl font-bold">{text.alternative}</p>
+        <p className="mt-5 rounded border-l-4 border-aubergine bg-sand p-4 text-xl font-bold">{text.alternative}</p>
       </>
     )
   }
@@ -109,7 +109,7 @@ function FarmerDate({ farmer, language }: { farmer: Farmer; language: Language }
             transition={{ duration: 0.9, ease: 'easeIn' }}
             className="flex w-full justify-center"
           >
-            <CalendarPage day={farmer.clearByDay} locale={text.locale} />
+            <CalendarPage day={farmer.clearByDay} locale={text.locale} firm={farmer.pakki} />
           </motion.div>
         </AnimatePresence>
         {/* The stamp says "pakki", so a date that holds but is not firm does not get it. */}
@@ -120,9 +120,9 @@ function FarmerDate({ farmer, language }: { farmer: Farmer; language: Language }
         )}
       </div>
       {farmer.pakki ? (
-        <h1 className="mt-5 text-center text-2xl font-bold text-night">{text.date}</h1>
+        <h1 className="mt-5 text-center text-2xl font-bold text-plum">{text.date}</h1>
       ) : (
-        <div className="mt-5 rounded border-l-4 border-straw bg-straw/20 p-4">
+        <div className="mt-5 rounded border-l-4 border-marigold bg-marigold/20 p-4">
           <h1 className="text-2xl font-bold">{text.kacchi.title}</h1>
           {farmer.percent !== null && <p className="mt-1 text-lg">{text.kacchi.tested(farmer.percent)}</p>}
         </div>
@@ -136,7 +136,7 @@ function FarmerDate({ farmer, language }: { farmer: Farmer; language: Language }
           ({ name, day, icon: Icon }) =>
             day !== null && (
               <li key={name} className="flex items-center gap-4 py-3">
-                <Icon className="shrink-0 text-leaf" aria-hidden="true" />
+                <Icon className="shrink-0 text-aubergine" aria-hidden="true" />
                 <span>
                   <span className="block text-lg font-bold">{name}</span>
                   {longDate(day, text.locale)}
@@ -152,7 +152,7 @@ function FarmerDate({ farmer, language }: { farmer: Farmer; language: Language }
 function Notice({ title, detail }: { title: string; detail?: string }) {
   return (
     <>
-      <h1 className="text-2xl font-bold text-night">{title}</h1>
+      <h1 className="text-2xl font-bold text-plum">{title}</h1>
       {detail && <p className="mt-2 text-lg">{detail}</p>}
     </>
   )

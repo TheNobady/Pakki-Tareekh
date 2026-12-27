@@ -8,6 +8,7 @@ const plan = (kind: PlanKind, strawLeftTonnes: number, travelKm: number): Plan =
   travelKm,
   lots: [],
   provenBest: false,
+  search: null,
 })
 
 test('compares with the manual plan that leaves less straw', () => {

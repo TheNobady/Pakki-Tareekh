@@ -90,7 +90,7 @@ function Board({ season }: { season: Season }) {
         <MapLegend states={states} />
       </div>
       <section>
-        <h1 className="text-2xl font-bold text-night">Mock season</h1>
+        <h1 className="text-2xl font-bold text-plum">Mock season</h1>
         <div className="mt-4">
           <PlanPanel
             season={season}

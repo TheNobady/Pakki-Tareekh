@@ -39,7 +39,7 @@ function MakePlan({ seasonId }: { seasonId: string }) {
         )}
       </div>
       {make.isError && (
-        <p role="alert" className="mt-3 text-ember">
+        <p role="alert" className="mt-3 text-error">
           {make.error.message}
         </p>
       )}
@@ -55,7 +55,7 @@ function Results({ season, selected, onSelect, onSelectLot, resultRef, children 
       {/* After each step, focus moves here, so the result is in view and Tab goes on from it. */}
       <div ref={resultRef} tabIndex={-1} className="scroll-m-4 outline-none">
         <p>Straw not collected</p>
-        <p className="text-6xl leading-tight font-bold text-night">{tonnes(plan.strawLeftTonnes)}</p>
+        <p className="text-6xl leading-tight font-bold text-plum">{tonnes(plan.strawLeftTonnes)}</p>
         <p className="text-sm">of {tonnes(total)} in the fields</p>
         <p className="mt-3">
           Total travel <span className="text-2xl font-bold">{km(plan.travelKm)}</span>
@@ -78,12 +78,12 @@ function Results({ season, selected, onSelect, onSelectLot, resultRef, children 
           {season.plans.map((each) => (
             <label
               key={each.kind}
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded border border-ink/30 px-3 py-2 has-checked:border-leaf has-checked:bg-mist"
+              className="flex min-h-11 cursor-pointer items-center gap-3 rounded border border-ink/30 px-3 py-2 has-checked:border-aubergine has-checked:bg-sand"
             >
               <input
                 type="radio"
                 name="plan"
-                className="size-5 accent-leaf"
+                className="size-5 accent-aubergine"
                 checked={each.kind === selected}
                 onChange={() => onSelect(each.kind)}
               />

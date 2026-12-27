@@ -2,13 +2,21 @@
 
 @theme {
   --font-sans: 'Mukta', sans-serif;
-  --color-night: #14452f;
-  --color-leaf: #2e7d4f;
-  --color-straw: #f2b01e;
-  --color-ember: #c23b20;
+  --font-display: 'Yatra One', 'Mukta', serif;
+
+  /* These three carry meaning, so nothing else may use them. */
+  --color-peacock: #0b6e6a; /* pakki */
+  --color-marigold: #f6b01e; /* kacchi */
+  --color-vermilion: #d9341a; /* stopped, or out of time */
+
+  --color-plum: #2a1026;
+  --color-aubergine: #43203d;
+  --color-straw: #fbdd9a;
+  --color-paper: #fffaf0;
+  --color-sand: #f5e8cb;
   --color-soil: #8a5a34;
-  --color-mist: #eaf3ec;
-  --color-ink: #1b2a1f;
+  --color-ink: #2a1026;
+  --color-error: #8a1c3a;
 
   /* A bar that moves while the solver works. We can't know how much is left. */
   --animate-working: working 1.4s ease-in-out infinite alternate;
@@ -17,10 +25,35 @@
       transform: translateX(200%);
     }
   }
+
+  /* A new calendar page swings down from its top edge. */
+  --animate-page: page 0.5s ease-out;
+  @keyframes page {
+    from {
+      transform: perspective(600px) rotateX(-70deg);
+    }
+    60% {
+      transform: perspective(600px) rotateX(14deg);
+    }
+  }
 }
 
 body {
-  background: white;
+  background: var(--color-paper);
   color: var(--color-ink);
   font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2.display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-wrap: balance;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-plum);
+    outline-offset: 2px;
+  }
 }

@@ -41,7 +41,7 @@ export function LotList({ data, plan, states, selectedLot, onSelect, dates }: Pr
               <button
                 aria-pressed={selected}
                 onClick={() => onSelect(selected ? null : lot.id)}
-                className="flex w-full cursor-pointer gap-3 px-3 py-2 text-left -outline-offset-2 hover:bg-mist aria-pressed:bg-straw/30"
+                className="flex w-full cursor-pointer gap-3 px-3 py-2 text-left -outline-offset-2 hover:bg-sand aria-pressed:bg-straw/30"
               >
                 <svg viewBox="-9 -9 18 18" className="mt-1 size-5 shrink-0" aria-hidden="true">
                   <LotMark state={states[index]} />

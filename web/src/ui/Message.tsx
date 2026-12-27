@@ -6,7 +6,7 @@ export function Message({ title, children }: { title: string; children?: ReactNo
   usePageTitle(title)
   return (
     <main className="mx-auto max-w-2xl px-4 py-16">
-      <h1 className="text-2xl font-bold text-night">{title}</h1>
+      <h1 className="text-2xl font-bold text-plum">{title}</h1>
       <div className="mt-4 space-y-4">{children}</div>
     </main>
   )

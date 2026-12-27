@@ -30,7 +30,7 @@ export function StartPage() {
   return (
     <main className="mx-auto grid max-w-5xl items-center gap-12 px-4 py-10 md:grid-cols-[1fr_auto] md:py-20">
       <div>
-        <h1 className="text-4xl leading-tight font-bold text-night md:text-5xl">One firm date for every field</h1>
+        <h1 className="text-4xl leading-tight font-bold text-plum md:text-5xl">One firm date for every field</h1>
         <p className="mt-4 max-w-xl text-xl">
           Tell each farmer when the straw will be gone. Keep that date when a machine breaks.
         </p>
@@ -41,12 +41,12 @@ export function StartPage() {
             {LEVELS.map((option) => (
               <label
                 key={option.level}
-                className="flex min-h-11 cursor-pointer items-center gap-3 rounded border border-ink/30 px-4 py-2 has-checked:border-leaf has-checked:bg-mist"
+                className="flex min-h-11 cursor-pointer items-center gap-3 rounded border border-ink/30 px-4 py-2 has-checked:border-aubergine has-checked:bg-sand"
               >
                 <input
                   type="radio"
                   name="level"
-                  className="size-5 accent-leaf"
+                  className="size-5 accent-aubergine"
                   checked={level === option.level}
                   onChange={() => setLevel(option.level)}
                 />
@@ -63,7 +63,7 @@ export function StartPage() {
           {open.isPending ? 'Opening the season…' : 'Open a mock season'}
         </ActionButton>
         {open.isError && (
-          <p role="alert" className="mt-3 text-ember">
+          <p role="alert" className="mt-3 text-error">
             {open.error.message}
           </p>
         )}

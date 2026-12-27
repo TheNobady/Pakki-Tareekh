@@ -40,7 +40,7 @@ export function SeasonMap({
   return (
     <svg
       viewBox={`${-MARGIN} ${-MARGIN} ${SIZE + 2 * MARGIN} ${SIZE + 2 * MARGIN}`}
-      className={`${small ? 'max-h-[55vh]' : 'max-h-[65vh]'} w-full rounded bg-mist`}
+      className={`${small ? 'max-h-[55vh]' : 'max-h-[65vh]'} w-full rounded bg-sand`}
       role="img"
       aria-label={`Map of ${data.lots.length} straw lots, ${data.balers.length} balers and ${data.buyers.length} buyers`}
     >
@@ -74,7 +74,7 @@ export function SeasonMap({
         >
           <Marker
             place={balerPlaces[index]}
-            className={`stroke-white ${stoppedBalers.includes(baler.id) ? 'fill-ember' : 'fill-night'}`}
+            className={`stroke-white ${stoppedBalers.includes(baler.id) ? 'fill-vermilion' : 'fill-plum'}`}
             icon={stoppedBalers.includes(baler.id) ? OctagonX : Tractor}
             iconClass="text-white"
           />
@@ -116,7 +116,7 @@ function Marker(props: { place: Place; className: string; icon: typeof Factory; 
  * The drawing shrinks on a phone, so the text starts larger there.
  * The thin pale edge keeps a name readable on top of dark lots.
  */
-const NAME_STYLE = 'text-[20px] sm:text-[15px] fill-ink stroke-mist stroke-[3] [paint-order:stroke]'
+const NAME_STYLE = 'text-[20px] sm:text-[15px] fill-ink stroke-sand stroke-[3] [paint-order:stroke]'
 
 function VillageName({ village }: { village: Village }) {
   const { x, y } = toMap(village)

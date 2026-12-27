@@ -35,6 +35,7 @@ const plan = (...lots: LotPlan[]): Plan => ({
   strawLeftTonnes: 0,
   travelKm: 0,
   provenBest: false,
+  search: null,
 })
 const phone = plan(work('L01', 1, 1), work('L02', 1, 2), work('L03', null, null))
 const urgent = plan(work('L01', 2, 2), work('L02', 2, 3), work('L03', 1, 1))

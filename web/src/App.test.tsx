@@ -16,7 +16,8 @@ function open(path: string, client = new QueryClient()) {
 }
 
 test.each([
-  ['/', 'Open a mock season'],
+  ['/', 'Now waiting does too.'],
+  ['/new', 'Open a mock season'],
   ['/season/123', 'Loading the season…'],
   ['/f/abc', 'आपकी तारीख आ रही है…'],
   ['/nothing', 'This page does not exist'],

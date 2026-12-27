@@ -24,7 +24,7 @@ export function MapLegend({ states }: { states?: LotState[] }) {
         </li>
       ))}
       <li className="flex items-center gap-2">
-        <span className="rounded-full bg-night p-1 text-white">
+        <span className="rounded-full bg-plum p-1 text-white">
           <Tractor size={14} />
         </span>
         {states ? 'Baler start point' : 'Baler'}

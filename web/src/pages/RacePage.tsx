@@ -45,7 +45,7 @@ function Race({ season }: { season: Season }) {
   return (
     <main className="mx-auto max-w-7xl space-y-4 px-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <h1 className="text-2xl font-bold text-night">Race the plans</h1>
+        <h1 className="text-2xl font-bold text-plum">Race the plans</h1>
         <Link to={`/season/${season.id}`} className="flex min-h-11 items-center underline">
           Back to the board
         </Link>
@@ -60,12 +60,12 @@ function Race({ season }: { season: Season }) {
           {RIVALS.map((kind) => (
             <label
               key={kind}
-              className="flex min-h-11 cursor-pointer items-center gap-2 rounded border border-ink/30 px-3 has-checked:border-leaf has-checked:bg-mist"
+              className="flex min-h-11 cursor-pointer items-center gap-2 rounded border border-ink/30 px-3 has-checked:border-aubergine has-checked:bg-sand"
             >
               <input
                 type="radio"
                 name="rival"
-                className="size-5 accent-leaf"
+                className="size-5 accent-aubergine"
                 checked={rival === kind}
                 onChange={() => setRival(kind)}
               />
@@ -99,7 +99,7 @@ function Lane({ data, runner, time }: { data: MockData; runner: Runner; time: nu
     <section>
       <h2 className="font-bold">{PLAN_NAMES[runner.plan.kind]}</h2>
       <p className="mt-1 text-sm">Straw not collected</p>
-      <p className="text-4xl font-bold text-night md:text-5xl">
+      <p className="text-4xl font-bold text-plum md:text-5xl">
         {tonnes(tonnesMissedUntil(data.lots, runner.plan, time))}
       </p>
       <p className="mt-1 mb-3">

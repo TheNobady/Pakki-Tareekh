@@ -40,10 +40,10 @@ export function StopBaler({ season, day, balerId, onChoose, onRepaired }: Props)
               aria-pressed={id === balerId}
               disabled={stopped !== undefined || stop.isPending}
               onClick={() => onChoose(id === balerId ? null : id)}
-              className="min-h-11 cursor-pointer rounded border border-ink/30 px-4 aria-pressed:border-leaf aria-pressed:bg-mist aria-pressed:font-bold disabled:cursor-default disabled:border-transparent"
+              className="min-h-11 cursor-pointer rounded border border-ink/30 px-4 aria-pressed:border-aubergine aria-pressed:bg-sand aria-pressed:font-bold disabled:cursor-default disabled:border-transparent"
             >
               {id}
-              {stopped && <span className="text-ember"> stopped {stopText(stopped)}</span>}
+              {stopped && <span className="text-vermilion"> stopped {stopText(stopped)}</span>}
             </button>
           )
         })}
@@ -84,7 +84,7 @@ export function StopBaler({ season, day, balerId, onChoose, onRepaired }: Props)
         )}
       </div>
       {stop.isError && (
-        <p role="alert" className="mt-3 text-ember">
+        <p role="alert" className="mt-3 text-error">
           {stop.error.message}
         </p>
       )}

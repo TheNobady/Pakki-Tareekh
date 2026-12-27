@@ -18,7 +18,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <header className="flex items-center justify-between bg-night px-4 text-white">
+      <header className="flex items-center justify-between bg-plum px-4 text-white">
         <Link to="/" className="flex min-h-13 items-center text-lg font-bold">
           Pakki Tareekh
         </Link>

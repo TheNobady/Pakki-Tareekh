@@ -17,7 +17,7 @@ export function SeasonLoader({ children }: { children: (season: Season) => React
     return (
       <Message title="This season does not exist">
         <p>Mock seasons are cleared when the server restarts. Open a new one to continue.</p>
-        <Link to="/" className={mainButton}>
+        <Link to="/new" className={mainButton}>
           Open a new season
         </Link>
       </Message>

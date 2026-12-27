@@ -21,7 +21,7 @@ export function GiveDates({ season, onSelectLot }: Props) {
     const lost = season.dates.filter((date) => date.oldClearByDay !== null && date.status === 'REFUSED').length
     return (
       <div role="status">
-        <p className="text-3xl font-bold text-night">
+        <p className="text-3xl font-bold text-plum">
           {count('HELD')} of {before} dates hold
         </p>
         <p>
@@ -54,7 +54,7 @@ export function GiveDates({ season, onSelectLot }: Props) {
         {give.isPending ? 'Giving the dates…' : 'Give the dates'}
       </ActionButton>
       {give.isError && (
-        <p role="alert" className="mt-3 text-ember">
+        <p role="alert" className="mt-3 text-error">
           {give.error.message}
         </p>
       )}

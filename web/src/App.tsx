@@ -3,6 +3,7 @@ import { Link, Route, Routes } from 'react-router'
 import { BoardPage } from './pages/BoardPage'
 import { FarmerPage } from './pages/FarmerPage'
 import { RacePage } from './pages/RacePage'
+import { FrontPage } from './pages/FrontPage'
 import { StartPage } from './pages/StartPage'
 import { mainButton } from './ui/buttonStyle'
 import { Layout } from './ui/Layout'
@@ -14,7 +15,8 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <Layout>
         <Routes>
-          <Route path="/" element={<StartPage />} />
+          <Route path="/" element={<FrontPage />} />
+          <Route path="/new" element={<StartPage />} />
           <Route path="/season/:id" element={<BoardPage />} />
           <Route path="/season/:id/race" element={<RacePage />} />
           <Route path="/f/:token" element={<FarmerPage />} />

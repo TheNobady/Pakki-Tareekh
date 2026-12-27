@@ -1,5 +1,6 @@
 import '@fontsource/mukta/400.css'
 import '@fontsource/mukta/700.css'
+import '@fontsource/yatra-one/400.css'
 import './index.css'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'

@@ -45,6 +45,13 @@ export type Plan = {
   strawLeftTonnes: number
   travelKm: number
   provenBest: boolean
+  /** How the solver found it. Null for the plans that no solver made. */
+  search: SolverSearch | null
+}
+
+export type SolverSearch = {
+  decisions: number
+  goals: { kind: 'STRAW_LEFT' | 'TRUCK_KM' | 'THIN_MARGINS'; seconds: number; found: { seconds: number; value: number }[] }[]
 }
 
 export type Stop = { balerId: string; fromDay: number; days: number }
@@ -101,4 +108,6 @@ export type Season = {
   dates: LotDate[]
   stops: Stop[]
   badDays: BadDays
+  /** First call first, with the same broken balers. Null before there is a plan. */
+  todayPlan: Plan | null
 }

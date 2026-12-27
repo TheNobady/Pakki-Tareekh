@@ -13,7 +13,7 @@ export function DayStrip({ day, onChange }: { day: number; onChange: (day: numbe
   const date = dayName(day)
   return (
     <div>
-      <label htmlFor="day" className="text-lg font-bold text-night">
+      <label htmlFor="day" className="text-lg font-bold text-plum">
         {date}
       </label>
       <input
@@ -25,7 +25,7 @@ export function DayStrip({ day, onChange }: { day: number; onChange: (day: numbe
         onChange={(event) => onChange(Number(event.target.value))}
         aria-label="Day of the season"
         aria-valuetext={date}
-        className="block h-11 w-full cursor-pointer accent-leaf"
+        className="block h-11 w-full cursor-pointer accent-aubergine"
       />
       {/* Each number is as wide as the slider's handle, so it sits right below its stop. */}
       <div className="mt-1 flex justify-between text-xs" aria-hidden="true">

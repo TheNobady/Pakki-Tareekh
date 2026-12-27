@@ -177,21 +177,26 @@ Errors use Spring `ProblemDetail` with an extra `code`: `INVALID_INPUT` (400), `
 
 ## 10. Screens
 
-**Look:** a wall calendar. The farmer gets one calendar page. Everything else stays quiet. No gradients on text, no glass, no purple, no emoji icons. Font: Mukta (Latin and Devanagari), with tabular numbers.
+**Look:** a wall calendar. The farmer gets one calendar page. Everything else stays quiet. No gradients on text, no glass, no purple, no emoji icons. Fonts: Yatra One for headlines and calendar numbers, Mukta for everything else, with tabular numbers.
 
 | Colour | Hex | Use |
 | --- | --- | --- |
-| night | `#14452F` | Headings, top bar, calendar head |
-| leaf | `#2E7D4F` | Main button |
-| straw | `#F2B01E` | Selected item, urgent lot |
-| ember | `#C23B20` | Stopped baler, errors |
+| plum | `#2A1026` | Text, headings, top bar, main button |
+| aubergine | `#43203D` | Borders, hover, quiet dark panels |
+| straw | `#FBDD9A` | Selected item, urgent lot, sky |
+| paper | `#FFFAF0` | Page background |
+| peacock | `#0B6E6A` | Pakki, and nothing else |
+| marigold | `#F6B01E` | Kacchi, and nothing else |
+| vermilion | `#D9341A` | Stopped or out of time, and nothing else |
+| error | `#8A1C3A` | Error messages |
 | soil | `#8A5A34` | Cleared field |
-| mist | `#EAF3EC` | Map ground, quiet panels |
-| ink | `#1B2A1F` | Text |
+| sand | `#F5E8CB` | Map ground, quiet panels |
 
 Show a "Mock data" label on every screen.
 
-**Start `/`:** name, one sentence, level select, one button, and a large calendar page.
+**Front page `/`:** opens on a season with just enough machines, without a form. The block is a 3D scene in plain Three.js (`web/src/scene`), mounted by one React component and loaded on its own. Every field shows "?" until the dates are ready. A switch shows the same season first call first (Today) or with our plan. Stopping a baler stops it on both sides, from day 5 for 4 days. A click on a field opens its card. The sky turns grey as fields run out of time. Below the block: the test seasons of the chosen field, and the answers the solver found over time. Without WebGL the SVG map takes the place of the scene. With reduced motion nothing plays by itself.
+
+**Start `/new`:** name, one sentence, level select, one button, and a large calendar page.
 
 **Board `/season/:id`:** SVG map on the left, panel on the right, day strip below. On a phone, the panel goes under the map. The panel has the two results, the plan switch, the lot list and the next action. The largest number is **Straw not collected**. One main button at a time: Make the plan → Give the dates. Clicking a baler opens a small panel with the stop day (the day on the strip, at least day 1), the length (4 days by default) and **Stop this baler**. The lot list has the same data as the map, so the map is not needed to use the page.
 
