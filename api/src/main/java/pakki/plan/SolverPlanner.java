@@ -39,6 +39,11 @@ public class SolverPlanner {
 
     /** Least straw left, then least truck distance, then the most spare days, then shorter baler routes. */
     public Plan plan(MockData data, Plan phone, Plan urgent) {
+        return plan(data, phone, urgent, true);
+    }
+
+    /** firmDates is only false in the evidence run, to measure what the third goal changes. */
+    Plan plan(MockData data, Plan phone, Plan urgent, boolean firmDates) {
         Plan bestManual = phone.strawLeftTonnes() < urgent.strawLeftTonnes() ? phone : urgent;
         SeasonModel season = new SeasonModel(data, List.of(), Past.NONE);
         season.hint(urgent.lots());
@@ -50,6 +55,11 @@ public class SolverPlanner {
             return PlanResults.finish(PlanKind.OURS, data, bestManual.lots(), false);
         }
         Answer trucks = solve(season, season.truckMetres(), TRUCK_KM_SLACK, solverSeconds / 4);
+        if (!firmDates) {
+            List<LotPlan> shortest = trucks.found() ? trucks.lots() : straw.lots();
+            shortest = BalerRoutes.shorten(data, List.of(), Past.NONE, shortest, ROUTE_SECONDS);
+            return PlanResults.finish(PlanKind.OURS, data, shortest, straw.status() == CpSolverStatus.OPTIMAL);
+        }
         Answer firm = solve(season, season.thinMargins(), 1, solverSeconds / 2);
 
         List<LotPlan> lots = firm.found() ? firm.lots() : trucks.found() ? trucks.lots() : straw.lots();
