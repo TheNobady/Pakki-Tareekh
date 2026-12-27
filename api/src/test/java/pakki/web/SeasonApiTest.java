@@ -21,7 +21,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-@SpringBootTest(properties = "SOLVER_SECONDS=1")
+@SpringBootTest(properties = "SOLVER_SECONDS=2")
 @AutoConfigureMockMvc
 class SeasonApiTest {
 

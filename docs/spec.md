@@ -169,9 +169,27 @@ Season states: `DRAFT` → `PLANNED` → `ISSUED`. A repair keeps the season in 
 Errors use Spring `ProblemDetail` with an extra `code`: `INVALID_INPUT` (400), `NOT_FOUND` (404), `WRONG_STATE` (409), `BUSY` (503), `PLAN_FAILED` (500, a plan did not pass the checker).
 
 - Season IDs are random UUIDs. Farmer and driver tokens are 16 bytes from `SecureRandom`, in URL-safe Base64.
-- `InMemorySeasonStore` uses a `ConcurrentHashMap` and keeps the newest 500 seasons.
+- Without `DATABASE_URL`, `InMemorySeasonStore` keeps the newest 500 seasons. With it, `PostgresSeasonStore` keeps each season as one JSON document in the table `season(id, version, body)`.
+- `version` goes up by one with every change. A save only works if the stored version is the one before it, so an old answer can never overwrite a newer one.
 - All paths outside `/api` that are not files return `index.html`, so page refresh works.
 - The TypeScript types in `web/src/api/types.ts` have the same names as the Java records.
+
+## 8b. Repair workflow
+
+A breakdown is first saved in the season as an open stop. Until its repair is done, no driver can tap and the day stays. The repair has four steps:
+
+1. `solve`: one repair for all open stops, from the earliest of their days.
+2. `check`: the checker reads the new plan. If it is not good or there is none, the old plan and dates stay.
+3. `stress-test`: the new plan is played through the bad seasons.
+4. `publish`: writes the plan and dates, but only if the season still has the version that step 1 read. If not, the workflow starts again.
+
+With `INNGEST_EVENT_KEY` or `INNGEST_DEV=1`, the Inngest function `replan-block` runs these steps and saves each result, so a repair goes on after a restart. Its trigger is `block/disrupted`. Breakdowns within 3 seconds become one run, and each season has at most one run at a time. For each date that changed it sends `promise/changed`. No link or token is sent to Inngest. If Inngest is not set up or can't be reached, the same four steps run inside the request.
+
+| Variable | Use |
+| --- | --- |
+| `DATABASE_URL` | Postgres, as `postgresql://user:password@host:port/name` |
+| `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY` | Inngest Cloud. Set both |
+| `INNGEST_DEV=1` | Only for a local Inngest dev server. Its calls are not signed, so never set it on the live site |
 
 ## 9. Docker and hosting (steps 1 and 2)
 

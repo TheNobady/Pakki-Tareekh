@@ -10,11 +10,14 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import pakki.plan.ManualPlanner;
 import pakki.plan.Plan;
 import pakki.plan.PlanKind;
 import pakki.plan.SolverPlanner;
@@ -31,7 +34,7 @@ class SeasonServiceTest {
 
     private final SolverPlanner solver = mock(SolverPlanner.class);
     private final SeasonStore store = new InMemorySeasonStore();
-    private final SeasonService seasons = new SeasonService(store, solver, 0);
+    private final SeasonService seasons = new SeasonService(store, solver, null, 0);
     private final DriverService drivers = new DriverService(store, seasons);
 
     @Test
@@ -82,7 +85,8 @@ class SeasonServiceTest {
                 ApiException.class, () -> seasons.stopBaler(draft.id(), new Stop("B1", 5, 4)));
 
         assertThat(error.code).isEqualTo("PLAN_FAILED");
-        assertThat(seasons.get(draft.id())).isEqualTo(issued);
+        // Only the version moved on: the breakdown was saved, and then taken back.
+        assertThat(seasons.get(draft.id())).usingRecursiveComparison().ignoringFields("version").isEqualTo(issued);
     }
 
     @Test
@@ -100,7 +104,11 @@ class SeasonServiceTest {
                 eq(onBoard.data()), eq(onBoard.currentPlan()), eq(List.of(new Stop("B1", 5, 4))), eq(5),
                 eq(clearByDays(onBoard)), eq(Taps.NONE));
         // No new plan was found, so the old plan and dates stay.
-        assertThat(seasons.get(onPhone.id())).isEqualTo(onPhone);
+        Season after = seasons.get(onPhone.id());
+        assertThat(after.plans()).isEqualTo(onPhone.plans());
+        assertThat(after.dates()).isEqualTo(onPhone.dates());
+        assertThat(after.stops()).isEmpty();
+        assertThat(after.openStops()).isEmpty();
     }
 
     @Test
@@ -116,6 +124,46 @@ class SeasonServiceTest {
         catchThrowableOfType(ApiException.class, () -> seasons.stopBaler(season.id(), new Stop("B1", 5, 4)));
 
         assertThat(seasons.moveTo(season.id(), 6).currentDay()).isEqualTo(6);
+    }
+
+    /** Two balers break while the first repair is being worked out. That repair must not go live. */
+    @Test
+    void aRepairOfAnOldVersionIsNeverPublished() {
+        when(solver.plan(any(), any(), any())).thenAnswer(call -> call.getArgument(2));
+        when(solver.repair(any(), any(), any(), anyInt(), any(), any()))
+                .thenAnswer(call -> Optional.of(ManualPlanner.phone(call.getArgument(0), call.getArgument(2))));
+        List<UUID> started = new ArrayList<>();
+        SeasonService withWorkflow = new SeasonService(store, solver, started::add, -15); // Does not wait.
+        UUID id = issuedOnDay(0).id();
+        catchThrowableOfType(ApiException.class, () -> withWorkflow.stopBaler(id, new Stop("B1", 14, 1)));
+        RepairDraft first = withWorkflow.solveRepair(id);
+        catchThrowableOfType(ApiException.class, () -> withWorkflow.stopBaler(id, new Stop("B2", 13, 1)));
+
+        assertThat(withWorkflow.publishRepair(id, first, withWorkflow.testRepair(id, first))).isEmpty();
+        withWorkflow.giveUpRepair(id, first.version());
+        assertThat(seasons.get(id).openStops()).hasSize(2);
+
+        // The next run solves both together, from the earlier day.
+        RepairDraft second = withWorkflow.solveRepair(id);
+        assertThat(second.fromDay()).isEqualTo(13);
+        assertThat(withWorkflow.publishRepair(id, second, withWorkflow.testRepair(id, second))).isPresent();
+        assertThat(seasons.get(id).stops()).containsExactly(new Stop("B1", 14, 1), new Stop("B2", 13, 1));
+        assertThat(seasons.get(id).openStops()).isEmpty();
+        // A step can run twice. The second time there is nothing left to publish.
+        assertThat(withWorkflow.publishRepair(id, second, withWorkflow.testRepair(id, second))).isEmpty();
+        assertThat(withWorkflow.solveRepair(id).stops()).isEmpty();
+        assertThat(started).containsExactly(id, id);
+    }
+
+    @Test
+    void withoutInngestInReachTheRepairRunsHere() {
+        when(solver.plan(any(), any(), any())).thenAnswer(call -> call.getArgument(2));
+        when(solver.repair(any(), any(), any(), anyInt(), any(), any()))
+                .thenAnswer(call -> Optional.of(ManualPlanner.phone(call.getArgument(0), call.getArgument(2))));
+        SeasonService noNetwork = new SeasonService(store, solver, id -> { throw new IllegalStateException(); }, 0);
+        Season season = issuedOnDay(5);
+
+        assertThat(noNetwork.stopBaler(season.id(), new Stop("B1", 5, 4)).stops()).hasSize(1);
     }
 
     private Season issuedOnDay(int day) {

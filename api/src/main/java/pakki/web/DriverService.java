@@ -89,7 +89,8 @@ public class DriverService {
                 .findFirst()
                 .orElse(null);
         List<DriverPage.Job> tomorrow = today < MockData.LAST_DAY ? jobs(season, link, today + 1) : List.of();
-        return new DriverPage(link.balerId(), today, jobs(season, link, today), tomorrow, stop);
+        return new DriverPage(link.balerId(), today, jobs(season, link, today), tomorrow, stop,
+                !season.openStops().isEmpty());
     }
 
     private static List<DriverPage.Job> jobs(Season season, DriverLink link, int day) {

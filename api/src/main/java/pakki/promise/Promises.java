@@ -38,12 +38,12 @@ public final class Promises {
 
     /**
      * The dates after a repair. Each farmer keeps the same link.
-     * The new plan is tested again from the stop on, so a date that holds can still turn from pakki to kacchi.
+     * tested is the stress test of the new plan from the stop on. So a date that holds can still turn from
+     * pakki to kacchi.
      */
     public static List<LotDate> update(
             MockData data, Plan repaired, List<LotDate> before, List<Stop> stops, int fromDay,
-            Taps taps, BadDays rates) {
-        Map<String, List<Integer>> tested = StressTest.run(data, repaired, stops, fromDay, taps, rates);
+            Map<String, List<Integer>> tested, BadDays rates) {
         Map<String, LotPlan> planOf = byLot(repaired);
         Map<String, Lot> lots = data.lots().stream().collect(Collectors.toMap(Lot::id, Function.identity()));
         return before.stream()

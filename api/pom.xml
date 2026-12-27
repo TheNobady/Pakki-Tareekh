@@ -29,6 +29,25 @@
       <artifactId>ortools-java</artifactId>
       <version>9.14.6206</version>
     </dependency>
+    <!-- Only used when DATABASE_URL is set. The Boot starter would insist on a database. -->
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-jdbc</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.zaxxer</groupId>
+      <artifactId>HikariCP</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+    </dependency>
+    <!-- Only used when the Inngest keys are set. -->
+    <dependency>
+      <groupId>com.inngest</groupId>
+      <artifactId>inngest-spring-boot-adapter</artifactId>
+      <version>0.3.1</version>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webmvc-test</artifactId>

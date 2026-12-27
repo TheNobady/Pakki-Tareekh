@@ -6,10 +6,8 @@ import java.util.Optional;
 import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import org.springframework.stereotype.Component;
 
 /** Keeps the newest seasons in memory. A restart clears them. */
-@Component
 public class InMemorySeasonStore implements SeasonStore {
 
     static final int MAX_SEASONS = 500;
@@ -19,14 +17,19 @@ public class InMemorySeasonStore implements SeasonStore {
 
     /** Synchronized, because the map and the queue must change together. */
     @Override
-    public synchronized void save(Season season) {
-        boolean isNew = seasons.put(season.id(), season) == null;
-        if (isNew) {
+    public synchronized boolean save(Season season) {
+        Season saved = seasons.get(season.id());
+        if (season.version() != (saved == null ? 0 : saved.version() + 1)) {
+            return false;
+        }
+        seasons.put(season.id(), season);
+        if (saved == null) {
             oldestFirst.add(season.id());
         }
         if (oldestFirst.size() > MAX_SEASONS) {
             seasons.remove(oldestFirst.remove());
         }
+        return true;
     }
 
     @Override
