@@ -24,6 +24,7 @@ test.each([
   ['MISSED after the sow-by day', 10, undefined, 'MISSED'],
   ['BALED, not URGENT, once it is packed', 8, plan(4, null), 'BALED'],
   ['MISSED if it is packed but never lifted', 10, plan(4, null), 'MISSED'],
+  ['CLEAR at the end if it is lifted on the last day', 16, plan(14, 15), 'CLEAR'],
 ])('%s', (_, day, lotPlan, expected) => {
   expect(lotState(lot, lotPlan, day)).toBe(expected)
 })

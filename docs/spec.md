@@ -180,6 +180,8 @@ Show a "Mock data" label on every screen.
 
 ### How a lot looks on day `d`
 
+Work done on a day shows from the next day. The day strip and the race therefore have one more stop after day 15, called **End** (day 16). There, every lot is clear or missed, so the map matches the straw not collected.
+
 Use the first rule that is true. Every state has a pattern or a mark as well as a colour.
 
 | Rule | State | Look |
