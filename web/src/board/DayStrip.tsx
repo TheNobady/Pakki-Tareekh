@@ -4,10 +4,14 @@ import { calendarDay } from '../dates'
 export const END = 16
 const STOPS = Array.from({ length: END + 1 }, (_, day) => day)
 
+export function dayName(day: number) {
+  const { weekday, dayNumber, month } = calendarDay(day)
+  return day === END ? 'End of the season' : `${weekday}, ${dayNumber} ${month}`
+}
+
 /** Moves the map through the season. It is a normal slider, so the arrow keys work too. */
 export function DayStrip({ day, onChange }: { day: number; onChange: (day: number) => void }) {
-  const { weekday, dayNumber, month } = calendarDay(day)
-  const date = day === END ? 'End of the season' : `${weekday}, ${dayNumber} ${month}`
+  const date = dayName(day)
   return (
     <div>
       <label htmlFor="day" className="text-lg font-bold text-night">

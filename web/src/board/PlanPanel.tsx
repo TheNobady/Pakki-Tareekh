@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router'
 import { makePlans } from '../api/client'
 import type { PlanKind, Season } from '../api/types'
-import { mainButton } from '../ui/buttonStyle'
+import { mainButton, secondButton } from '../ui/buttonStyle'
 import { comparison, km, PLAN_NAMES, tonnes } from './planText'
 
 type Props = { season: Season; selected: PlanKind; onSelect: (kind: PlanKind) => void }
@@ -84,6 +85,10 @@ function Results({ season, selected, onSelect }: Props) {
           ))}
         </div>
       </fieldset>
+
+      <Link to={`/season/${season.id}/race`} className={`${secondButton} mt-4 w-full`}>
+        Race the plans
+      </Link>
 
       {plan.kind === 'OURS' && (
         <div className="mt-4 space-y-2">

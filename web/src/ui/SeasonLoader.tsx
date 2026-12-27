@@ -1,0 +1,40 @@
+import { useQuery } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import { Link, useParams } from 'react-router'
+import { ApiError, getSeason } from '../api/client'
+import type { Season } from '../api/types'
+import { mainButton } from './buttonStyle'
+import { Message } from './Message'
+
+/** Loads the season in the address, and shows a clear screen when that does not work. */
+export function SeasonLoader({ children }: { children: (season: Season) => ReactNode }) {
+  const { id = '' } = useParams()
+  const season = useQuery({ queryKey: ['season', id], queryFn: () => getSeason(id) })
+
+  // This comes first, because an open board can lose its season when the server restarts.
+  if (season.error instanceof ApiError && season.error.code === 'NOT_FOUND') {
+    return (
+      <Message title="This season does not exist">
+        <p>Mock seasons are cleared when the server restarts. Open a new one to continue.</p>
+        <Link to="/" className={mainButton}>
+          Open a new season
+        </Link>
+      </Message>
+    )
+  }
+  if (season.data) {
+    return children(season.data)
+  }
+  // While "Try again" runs, the error stays and the button shows that something is happening.
+  if (season.error) {
+    return (
+      <Message title="The season could not be loaded">
+        <p role="alert">{season.error.message}</p>
+        <button className={mainButton} disabled={season.isFetching} onClick={() => season.refetch()}>
+          {season.isFetching ? 'Trying again…' : 'Try again'}
+        </button>
+      </Message>
+    )
+  }
+  return <Message title="Loading the season…" />
+}

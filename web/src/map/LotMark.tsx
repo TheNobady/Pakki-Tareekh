@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { memo, type ReactNode } from 'react'
 import type { LotState } from './lotState'
 
 /** Each state has its own colour and its own pattern, so colour is never the only sign. */
@@ -28,8 +28,8 @@ const LOOKS: Record<LotState, { square: string; pattern?: ReactNode }> = {
   },
 }
 
-/** One lot, drawn around the point 0, 0. */
-export function LotMark({ state }: { state: LotState }) {
+/** One lot, drawn around the point 0, 0. memo skips lots that did not change, so the race stays smooth. */
+export const LotMark = memo(function LotMark({ state }: { state: LotState }) {
   const { square, pattern } = LOOKS[state]
   return (
     <>
@@ -37,4 +37,4 @@ export function LotMark({ state }: { state: LotState }) {
       {pattern}
     </>
   )
-}
+})

@@ -8,18 +8,27 @@ const SIZE = AREA_KM * UNITS_PER_KM
 /** Room around the area, so names at the edge are not cut off. */
 const MARGIN = 28
 
-type Props = { data: MockData; states: LotState[]; selectedLot?: string | null }
+type Props = {
+  data: MockData
+  states: LotState[]
+  selectedLot?: string | null
+  /** Where the balers are now. Without it, they are at their start points. */
+  balerPlaces?: Place[]
+  /** Two maps next to each other on a phone are too small for names. */
+  small?: boolean
+}
 
 /**
  * Our own drawing. The villages are invented, so real map tiles would mislead.
  * states has one entry for each lot, in the same order as data.lots.
  */
-export function SeasonMap({ data, states, selectedLot }: Props) {
+export function SeasonMap({ data, states, selectedLot, balerPlaces = data.balers, small = false }: Props) {
   const selected = data.lots.find((lot) => lot.id === selectedLot)
+  const names = small ? 'max-md:hidden' : ''
   return (
     <svg
       viewBox={`${-MARGIN} ${-MARGIN} ${SIZE + 2 * MARGIN} ${SIZE + 2 * MARGIN}`}
-      className="max-h-[65vh] w-full rounded bg-mist"
+      className={`${small ? 'max-h-[55vh]' : 'max-h-[65vh]'} w-full rounded bg-mist`}
       role="img"
       aria-label={`Map of ${data.lots.length} straw lots, ${data.balers.length} balers and ${data.buyers.length} buyers`}
     >
@@ -32,19 +41,30 @@ export function SeasonMap({ data, states, selectedLot }: Props) {
           </g>
         )
       })}
-      {data.villages.map((village) => (
-        <VillageName key={village.name} village={village} />
-      ))}
+      <g className={names}>
+        {data.villages.map((village) => (
+          <VillageName key={village.name} village={village} />
+        ))}
+      </g>
       {data.buyers.map((buyer) => (
         <g key={buyer.id}>
           <Marker place={buyer} className="fill-white stroke-ink" icon={Factory} iconClass="text-ink" />
-          <Name place={buyer} text={buyer.name} dy={-20} />
+          <g className={names}>
+            <Name place={buyer} text={buyer.name} dy={-20} />
+          </g>
         </g>
       ))}
-      {data.balers.map((baler) => (
+      {data.balers.map((baler, index) => (
         <g key={baler.id}>
-          <Marker place={baler} className="fill-night stroke-white" icon={Tractor} iconClass="text-white" />
-          <Name place={baler} text={baler.id} dy={29} />
+          <Marker
+            place={balerPlaces[index]}
+            className="fill-night stroke-white"
+            icon={Tractor}
+            iconClass="text-white"
+          />
+          <g className={names}>
+            <Name place={balerPlaces[index]} text={baler.id} dy={29} />
+          </g>
         </g>
       ))}
       {selected && <SelectedRing place={selected} />}

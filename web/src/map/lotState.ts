@@ -1,4 +1,4 @@
-import type { Lot, LotPlan } from '../api/types'
+import type { Lot, LotPlan, Plan } from '../api/types'
 
 export type LotState = 'GROWING' | 'READY' | 'URGENT' | 'BALED' | 'CLEAR' | 'MISSED'
 
@@ -26,4 +26,15 @@ export function lotState(lot: Lot, plan: LotPlan | undefined, day: number): LotS
   if (baleDay !== null && day > baleDay) return 'BALED'
   if (lot.sowByDay - day <= 2) return 'URGENT'
   return 'READY'
+}
+
+/** The state of every lot, in the same order as the lots. */
+export function lotStates(lots: Lot[], plan: Plan | undefined, day: number): LotState[] {
+  return lots.map((lot) =>
+    lotState(
+      lot,
+      plan?.lots.find((each) => each.lotId === lot.id),
+      day,
+    ),
+  )
 }

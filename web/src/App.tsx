@@ -1,5 +1,6 @@
 import { Link, Route, Routes } from 'react-router'
 import { BoardPage } from './pages/BoardPage'
+import { RacePage } from './pages/RacePage'
 import { StartPage } from './pages/StartPage'
 import { mainButton } from './ui/buttonStyle'
 import { Layout } from './ui/Layout'
@@ -11,6 +12,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<StartPage />} />
         <Route path="/season/:id" element={<BoardPage />} />
+        <Route path="/season/:id/race" element={<RacePage />} />
         <Route
           path="*"
           element={
