@@ -10,10 +10,15 @@ import { Message } from './Message'
 /** Loads the season in the address, and shows a clear screen when that does not work. */
 export function SeasonLoader({ children }: { children: (season: Season) => ReactNode }) {
   const { id = '' } = useParams()
-  const season = useQuery({ queryKey: ['season', id], queryFn: () => getSeason(id) })
+  const season = useQuery({
+    queryKey: ['season', id],
+    queryFn: () => getSeason(id),
+    // Once there are dates, drivers can change the season from their phones. Before that, only this page can.
+    refetchInterval: (query) => (query.state.data?.state === 'ISSUED' && !isGone(query.state.error) ? 3000 : false),
+  })
 
   // This comes first, because an open board can lose its season when the server restarts.
-  if (season.error instanceof ApiError && season.error.code === 'NOT_FOUND') {
+  if (isGone(season.error)) {
     return (
       <Message title="This season does not exist">
         <p>Mock seasons are cleared when the server restarts. Open a new one to continue.</p>
@@ -38,4 +43,8 @@ export function SeasonLoader({ children }: { children: (season: Season) => React
     )
   }
   return <Message title="Loading the season…" />
+}
+
+function isGone(error: Error | null) {
+  return error instanceof ApiError && error.code === 'NOT_FOUND'
 }

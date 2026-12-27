@@ -86,7 +86,17 @@ export type Farmer = {
   baleDay: number | null
   liftDay: number | null
   earlyNo: EarlyNo | null
+  /** The day the season is on. */
+  currentDay: number
 }
+
+/** One job on a driver's page. buyer is null for a baler. canDo is false while a truck waits for the baler. */
+export type Job = { lotId: string; village: string; tonnes: number; buyer: string | null; done: boolean; canDo: boolean }
+
+/** balerId is null on the page that all truck drivers share. */
+export type Driver = { balerId: string | null; currentDay: number; today: Job[]; tomorrow: Job[]; stop: Stop | null }
+
+export type DriverLink = { token: string; balerId: string | null }
 
 /** What can go wrong in a test season. Chances are percentages. All of them are assumptions. */
 export type BadDays = {
@@ -107,6 +117,10 @@ export type Season = {
   plans: Plan[]
   dates: LotDate[]
   stops: Stop[]
+  currentDay: number
+  /** The day each lot was tapped as done by a driver, by lot ID. */
+  taps: { baled: Record<string, number>; lifted: Record<string, number> }
+  drivers: DriverLink[]
   badDays: BadDays
   /** First call first, with the same broken balers. Null before there is a plan. */
   todayPlan: Plan | null

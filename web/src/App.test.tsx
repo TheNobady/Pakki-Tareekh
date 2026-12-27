@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { expect, test } from 'vitest'
-import type { Farmer } from './api/types'
+import type { Driver, Farmer } from './api/types'
 import { App } from './App'
 
 function open(path: string, client = new QueryClient()) {
@@ -20,6 +20,7 @@ test.each([
   ['/new', 'Open a mock season'],
   ['/season/123', 'Loading the season…'],
   ['/f/abc', 'आपकी तारीख आ रही है…'],
+  ['/d/abc', 'Getting your jobs…'],
   ['/nothing', 'This page does not exist'],
 ])('%s opens the right screen, with the mock data label', (path, text) => {
   const html = open(path)
@@ -38,6 +39,7 @@ const farmer: Farmer = {
   baleDay: 7,
   liftDay: 8,
   earlyNo: null,
+  currentDay: 5,
 }
 
 function openFarmer(data: Farmer) {
@@ -79,4 +81,38 @@ test('a date that is not firm is marked, and never gets the stamp', () => {
   expect(html).toContain('100 में से 71 है।')
   expect(html).not.toContain('border-4')
   expect(openFarmer({ ...farmer, status: 'HELD' })).toContain('border-4')
+})
+
+const driver: Driver = {
+  balerId: 'B1',
+  currentDay: 5,
+  today: [
+    { lotId: 'L07', village: 'Keharpur', tonnes: 30, buyer: null, done: true, canDo: true },
+    { lotId: 'L08', village: 'Sonkhera', tonnes: 14, buyer: null, done: false, canDo: true },
+  ],
+  tomorrow: [{ lotId: 'L09', village: 'Neelwal', tonnes: 40, buyer: null, done: false, canDo: true }],
+  stop: null,
+}
+
+function openDriver(data: Driver) {
+  const client = new QueryClient()
+  client.setQueryData(['driver', 'abc'], data)
+  return open('/d/abc', client)
+}
+
+test('a baler driver sees the jobs of today and tomorrow, and can report a breakdown', () => {
+  const html = openDriver(driver)
+  for (const text of ['Baler B1', '25 October', 'Lot L07', 'Undo', 'Baled', 'Lot L09', 'My machine broke']) {
+    expect(html).toContain(text)
+  }
+  expect(openDriver({ ...driver, stop: { balerId: 'B1', fromDay: 5, days: 4 } })).toContain('from 25 Oct to 28 Oct')
+})
+
+test('a truck driver sees the buyer, and has to wait for the baler', () => {
+  const job = { lotId: 'L07', village: 'Keharpur', tonnes: 30, buyer: 'Paper mill', done: false, canDo: false }
+  const html = openDriver({ ...driver, balerId: null, today: [job], tomorrow: [] })
+  for (const text of ['All trucks', 'To the paper mill', 'Lifted', 'The baler is not done here yet.']) {
+    expect(html).toContain(text)
+  }
+  expect(html).not.toContain('My machine broke')
 })

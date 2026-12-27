@@ -18,7 +18,7 @@ type Props = {
 /** Chooses a baler and stops it. A click on a baler in the map chooses it too. */
 export function StopBaler({ season, day, balerId, onChoose, onRepaired }: Props) {
   const [days, setDays] = useState(4)
-  const fromDay = stopDayFor(day)
+  const fromDay = stopDayFor(day, season.currentDay)
   const stop = useSeasonAction(
     season.id,
     () => stopBaler(season.id, { balerId: balerId!, fromDay, days }),

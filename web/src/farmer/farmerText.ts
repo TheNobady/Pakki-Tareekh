@@ -7,6 +7,8 @@ type Text = {
   locale: string
   title: string
   lot: (id: string, village: string, tonnes: number) => string
+  /** The day the season is on. Left out in Hindi until its wording is checked. */
+  today?: (date: string) => string
   date: string
   /** For a date that is not firm yet. */
   kacchi: { title: string; tested: (percent: number) => string }
@@ -62,6 +64,7 @@ export const FARMER_TEXT: Record<Language, Text> = {
     locale: 'en-IN',
     title: 'Your date',
     lot: (id, village, tonnes) => `Lot ${id}, ${village}, ${tonnes} t`,
+    today: (date) => `Today is ${date}.`,
     date: 'Your field will be empty by this date.',
     kacchi: {
       title: 'This date is not firm yet. It can change.',

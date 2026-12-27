@@ -1,7 +1,8 @@
 /** A season day as a short date, such as 27 Oct. */
-export function shortDate(day: number) {
-  const { dayNumber, month } = calendarDay(day)
-  return `${dayNumber} ${month.slice(0, 3)}`
+export function shortDate(day: number, locale = 'en-IN') {
+  const { dayNumber, month } = calendarDay(day, locale)
+  // Only English month names are cut. A Hindi one could lose half a letter.
+  return `${dayNumber} ${locale === 'en-IN' ? month.slice(0, 3) : month}`
 }
 
 /** A season day in full, such as Wednesday, 28 October. */

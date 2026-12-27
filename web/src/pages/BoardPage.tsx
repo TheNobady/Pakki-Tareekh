@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PlanKind, Season } from '../api/types'
 import { DayStrip } from '../board/DayStrip'
+import { DriverLinks } from '../board/DriverLinks'
 import { FarmerCard } from '../board/FarmerCard'
 import { LotList } from '../board/LotList'
 import { PlanPanel } from '../board/PlanPanel'
+import { SeasonDay } from '../board/SeasonDay'
 import { lotStates } from '../map/lotState'
 import { MapLegend } from '../map/MapLegend'
 import { SeasonMap } from '../map/SeasonMap'
@@ -87,6 +89,8 @@ function Board({ season }: { season: Season }) {
           />
         )}
         <DayStrip day={day} onChange={setDay} />
+        {canStop && <SeasonDay season={season} day={day} />}
+        {canStop && <DriverLinks links={season.drivers} />}
         <MapLegend states={states} />
       </div>
       <section>
@@ -114,6 +118,7 @@ function Board({ season }: { season: Season }) {
             selectedLot={selectedLot}
             onSelect={chooseFromList}
             dates={season.dates}
+            taps={season.taps}
           />
         </div>
         <dl className="mt-6 divide-y divide-ink/15">

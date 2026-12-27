@@ -1,9 +1,9 @@
-import type { LotDate, MockData, Plan } from '../api/types'
+import type { LotDate, MockData, Plan, Season } from '../api/types'
 import { LotMark } from '../map/LotMark'
 import { LOT_STATES, type LotState } from '../map/lotState'
 import { shortDate } from '../dates'
 import { Stamp } from '../ui/Stamp'
-import { changeText, firmText, windowText, workText } from './lotText'
+import { changeText, firmText, tapText, windowText, workText } from './lotText'
 import { tonnes } from './planText'
 
 type Props = {
@@ -13,10 +13,11 @@ type Props = {
   selectedLot: string | null
   onSelect: (lotId: string | null) => void
   dates: LotDate[]
+  taps: Season['taps']
 }
 
 /** The same facts as the map, in words. Choosing a lot marks it on the map. */
-export function LotList({ data, plan, states, selectedLot, onSelect, dates }: Props) {
+export function LotList({ data, plan, states, selectedLot, onSelect, dates, taps }: Props) {
   return (
     <div>
       <h2 className="font-bold">Straw lots</h2>
@@ -57,6 +58,7 @@ export function LotList({ data, plan, states, selectedLot, onSelect, dates }: Pr
                     {LOT_STATES.find((each) => each.state === states[index])!.name}. {windowText(lot)}
                   </span>
                   {lotPlan && <span className="block">{workText(lotPlan, data.buyers)}</span>}
+                  {tapText(lot.id, taps) && <span className="block font-bold">{tapText(lot.id, taps)}</span>}
                   {date && date.clearByDay !== null && (
                     <span className="block">
                       Empty by {shortDate(date.clearByDay)}. {firmText(date)}

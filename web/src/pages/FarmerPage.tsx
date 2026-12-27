@@ -78,7 +78,12 @@ export function FarmerPage() {
 
 function FarmerDate({ farmer, language }: { farmer: Farmer; language: Language }) {
   const text = FARMER_TEXT[language]
-  const lot = <p>{text.lot(farmer.lotId, farmer.village, farmer.tonnes)}</p>
+  const lot = (
+    <>
+      <p>{text.lot(farmer.lotId, farmer.village, farmer.tonnes)}</p>
+      {text.today && <p>{text.today(longDate(farmer.currentDay, text.locale))}</p>}
+    </>
+  )
 
   if (farmer.clearByDay === null) {
     return (

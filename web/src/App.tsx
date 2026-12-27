@@ -1,6 +1,7 @@
 import { MotionConfig } from 'motion/react'
 import { Link, Route, Routes } from 'react-router'
 import { BoardPage } from './pages/BoardPage'
+import { DriverPage } from './pages/DriverPage'
 import { FarmerPage } from './pages/FarmerPage'
 import { RacePage } from './pages/RacePage'
 import { FrontPage } from './pages/FrontPage'
@@ -20,6 +21,7 @@ export function App() {
           <Route path="/season/:id" element={<BoardPage />} />
           <Route path="/season/:id/race" element={<RacePage />} />
           <Route path="/f/:token" element={<FarmerPage />} />
+          <Route path="/d/:token" element={<DriverPage />} />
           <Route
             path="*"
             element={

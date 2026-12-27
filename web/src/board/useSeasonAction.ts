@@ -6,7 +6,9 @@ export function useSeasonAction(seasonId: string, action: () => Promise<Season>,
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: action,
-    onSuccess: (season) => {
+    onSuccess: async (season) => {
+      // The board also asks every 3 seconds. An older answer that is still on its way must not win.
+      await queryClient.cancelQueries({ queryKey: ['season', seasonId] })
       queryClient.setQueryData(['season', seasonId], season)
       onDone?.(season)
     },

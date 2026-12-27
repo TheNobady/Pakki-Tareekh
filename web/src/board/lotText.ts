@@ -1,4 +1,4 @@
-import type { BadDays, Buyer, Lot, LotDate, LotPlan } from '../api/types'
+import type { BadDays, Buyer, Lot, LotDate, LotPlan, Season } from '../api/types'
 import { shortDate } from '../dates'
 
 export const windowText = (lot: Lot) => `Baler can start ${shortDate(lot.readyDay)}, sow by ${shortDate(lot.sowByDay)}`
@@ -21,6 +21,14 @@ export function firmText(date: LotDate): string {
   if (date.clearByDay === null) return ''
   const word = date.pakki ? 'Pakki' : 'Kacchi, still provisional'
   return `${word}: held in ${date.percent} of 100 test seasons`
+}
+
+/** What the drivers said about a lot. Empty if nobody tapped it. */
+export function tapText(lotId: string, taps: Season['taps']): string {
+  const lifted = taps.lifted[lotId]
+  const baled = taps.baled[lotId]
+  if (lifted !== undefined) return `Driver: lifted on ${shortDate(lifted)}`
+  return baled !== undefined ? `Driver: baled on ${shortDate(baled)}` : ''
 }
 
 /** The assumptions behind the dates, in words. */

@@ -1,4 +1,4 @@
-import type { Farmer, Level, Season, Stop } from './types'
+import type { Driver, Farmer, Level, Season, Stop } from './types'
 
 /** An error with a message that can go on the screen. */
 export class ApiError extends Error {
@@ -32,6 +32,23 @@ export function stopBaler(id: string, stop: Stop): Promise<Season> {
 
 export function getFarmer(token: string): Promise<Farmer> {
   return request(`/api/farmer/${encodeURIComponent(token)}`)
+}
+
+export function moveSeason(id: string, day: number): Promise<Season> {
+  return post(`/api/seasons/${encodeURIComponent(id)}/day`, { day })
+}
+
+export function getDriver(token: string): Promise<Driver> {
+  return request(`/api/driver/${encodeURIComponent(token)}`)
+}
+
+/** done is false to undo a tap. */
+export function tapJob(token: string, lotId: string, done: boolean): Promise<Driver> {
+  return post(`/api/driver/${encodeURIComponent(token)}/taps`, { lotId, done })
+}
+
+export function reportBreakdown(token: string, days: number): Promise<Driver> {
+  return post(`/api/driver/${encodeURIComponent(token)}/breakdown`, { days })
 }
 
 function post<T>(path: string, body?: object): Promise<T> {
