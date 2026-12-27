@@ -32,6 +32,8 @@ const farmer: Farmer = {
   tonnes: 30,
   status: 'PROMISED',
   clearByDay: 9,
+  pakki: true,
+  percent: 96,
   baleDay: 7,
   liftDay: 8,
   earlyNo: null,
@@ -69,4 +71,11 @@ test('after a repair, the farmer reads whether the date changed', () => {
   expect(openFarmer({ ...farmer, status: 'HELD' })).toContain('आपकी तारीख वही है।')
   expect(openFarmer({ ...farmer, status: 'MOVED' })).toContain('आपकी तारीख बदल गई है।')
   expect(openFarmer(farmer)).not.toContain('आपकी तारीख वही है।')
+})
+
+test('a date that is not firm is marked, and never gets the stamp', () => {
+  const html = openFarmer({ ...farmer, status: 'HELD', pakki: false, percent: 71 })
+  expect(html).toContain('71 times out of 100')
+  expect(html).not.toContain('border-4')
+  expect(openFarmer({ ...farmer, status: 'HELD' })).toContain('border-4')
 })

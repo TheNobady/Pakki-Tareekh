@@ -3,7 +3,7 @@ import type { Lot, LotDate } from '../api/types'
 import { longDate } from '../dates'
 import { FARMER_TEXT } from '../farmer/farmerText'
 import { Stamp } from '../ui/Stamp'
-import { changeText } from './lotText'
+import { changeText, firmText } from './lotText'
 
 /** What one farmer was told, and the way to open that farmer's page on a phone. */
 export function FarmerCard({ lot, date }: { lot: Lot; date: LotDate }) {
@@ -16,6 +16,8 @@ export function FarmerCard({ lot, date }: { lot: Lot; date: LotDate }) {
       {date.clearByDay !== null ? (
         <p>
           Field empty by <b>{longDate(date.clearByDay)}</b>
+          <br />
+          {firmText(date)}.
         </p>
       ) : (
         <p>

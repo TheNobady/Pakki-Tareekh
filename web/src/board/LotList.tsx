@@ -1,8 +1,9 @@
 import type { LotDate, MockData, Plan } from '../api/types'
 import { LotMark } from '../map/LotMark'
 import { LOT_STATES, type LotState } from '../map/lotState'
+import { shortDate } from '../dates'
 import { Stamp } from '../ui/Stamp'
-import { changeText, windowText, workText } from './lotText'
+import { changeText, firmText, windowText, workText } from './lotText'
 import { tonnes } from './planText'
 
 type Props = {
@@ -56,6 +57,11 @@ export function LotList({ data, plan, states, selectedLot, onSelect, dates }: Pr
                     {LOT_STATES.find((each) => each.state === states[index])!.name}. {windowText(lot)}
                   </span>
                   {lotPlan && <span className="block">{workText(lotPlan, data.buyers)}</span>}
+                  {date && date.clearByDay !== null && (
+                    <span className="block">
+                      Empty by {shortDate(date.clearByDay)}. {firmText(date)}
+                    </span>
+                  )}
                   {date?.status === 'HELD' ? (
                     <Stamp text={changeText(date)} delay={index * 0.04} />
                   ) : (

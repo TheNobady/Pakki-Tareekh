@@ -84,6 +84,8 @@ class SeasonApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.state").value("ISSUED"))
                 .andExpect(jsonPath("$.dates.length()").value(44))
+                .andExpect(jsonPath("$.dates[0].dayCounts.length()").value(16))
+                .andExpect(jsonPath("$.badDays.seasons").value(2000))
                 .andReturn().getResponse().getContentAsString();
 
         List<Map<String, Object>> dates = JsonPath.read(issued, "$.dates");
@@ -96,10 +98,13 @@ class SeasonApiTest {
             assertThat(page.get("lotId")).isEqualTo(date.get("lotId"));
             assertThat(page.get("status")).isEqualTo(date.get("status"));
             assertThat(page.get("clearByDay")).isEqualTo(date.get("clearByDay"));
+            assertThat(page.get("pakki")).isEqualTo(date.get("pakki"));
+            assertThat(page.get("percent")).isEqualTo(date.get("percent"));
             if (date.get("status").equals("PROMISED")) {
                 assertThat((int) page.get("baleDay")).isLessThanOrEqualTo((int) page.get("liftDay"));
                 assertThat((int) page.get("liftDay")).isLessThanOrEqualTo((int) page.get("clearByDay"));
                 assertThat(page.get("earlyNo")).isNull();
+                assertThat((boolean) page.get("pakki")).isEqualTo((int) page.get("percent") >= 90);
             } else {
                 assertThat(page.get("liftDay")).isNull();
                 assertThat(page.get("earlyNo")).isNotNull();

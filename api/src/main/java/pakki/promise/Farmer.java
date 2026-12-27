@@ -7,6 +7,8 @@ public record Farmer(
         int tonnes,
         DateStatus status,
         Integer clearByDay,
+        boolean pakki,
+        Integer percent,
         Integer baleDay,
         Integer liftDay,
         EarlyNo earlyNo) {}

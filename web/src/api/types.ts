@@ -57,6 +57,12 @@ export type LotDate = {
   token: string
   status: DateStatus
   clearByDay: number | null
+  /** True if the date held in enough test seasons. If not, it is kacchi: provisional. */
+  pakki: boolean
+  /** In how many of 100 test seasons the field was empty by the date. */
+  percent: number | null
+  /** How many test seasons emptied the field on each day, from 0 to 15. */
+  dayCounts: number[]
   earlyNo: EarlyNo | null
   /** The date before the last repair. */
   oldClearByDay: number | null
@@ -68,9 +74,23 @@ export type Farmer = {
   tonnes: number
   status: DateStatus
   clearByDay: number | null
+  pakki: boolean
+  percent: number | null
   baleDay: number | null
   liftDay: number | null
   earlyNo: EarlyNo | null
+}
+
+/** What can go wrong in a test season. Chances are percentages. All of them are assumptions. */
+export type BadDays = {
+  seasons: number
+  breakdownChance: number
+  breakdownMaxDays: number
+  wetDayChance: number
+  lateLotChance: number
+  lateMaxDays: number
+  missingTruckChance: number
+  firmPercent: number
 }
 
 export type Season = {
@@ -80,4 +100,5 @@ export type Season = {
   plans: Plan[]
   dates: LotDate[]
   stops: Stop[]
+  badDays: BadDays
 }

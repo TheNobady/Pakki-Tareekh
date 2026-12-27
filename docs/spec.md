@@ -9,7 +9,9 @@ Read the section you need for the current step in [plan.md](plan.md). If the two
 | Lot | The straw of one group of fields in one village |
 | Ready day | First day a baler can work on the lot |
 | Sow-by day | Last day a truck can remove the straw |
-| Clear-by day | The date the farmer gets: `min(liftDay + 1, sowByDay)`. The extra day is a safety margin |
+| Clear-by day | The date the farmer gets. It comes from the stress test in section 6b |
+| Pakki | A firm date: it held in at least 90 of 100 test seasons |
+| Kacchi | A provisional date: the lot is planned, but no day up to the sow-by day reaches 90 |
 | Early no | Telling the farmer that the lot can't be served |
 | PHONE | Manual plan: the first call gets the first machine |
 | URGENT | Manual plan: the nearest sow-by day gets the first machine |
@@ -104,6 +106,23 @@ Settings:
 - Allow one solve at a time, using a fair `Semaphore(1)`. If a request waits more than 30 seconds, return 503 with `BUSY`.
 
 **Early-no cause.** Use the first one that is true over the lot's allowed days: no baler has room on any day (`NO_BALER`), truck hours are short on every day (`NO_TRUCK`), no buyer has room on any day (`BUYER_FULL`), otherwise `NO_TIME`.
+
+## 6b. Stress test
+
+`StressTest` plays a finished plan through 2,000 bad seasons, always the same ones. It has no solver. The rates are assumptions. They live in `BadDays`, and the API sends them so the screen can show them.
+
+| What goes wrong | Rate |
+| --- | --- |
+| Each baler breaks once, for 1 to 3 days | 35% |
+| One wet day, when nobody works | 40% |
+| Each lot is ready 1 or 2 days late | 15% |
+| One truck is missing, each day | 10% |
+
+Each season is played day by day. Work goes in its planned order and never starts before its planned day. A job that can't be done waits, and later jobs that fit still go ahead. L3, L4, L5 and L7 count here too. After its sow-by day a lot is lost.
+
+- **Pakki:** the clear-by day is the first day by which at least 90% of the seasons had emptied the field.
+- **Kacchi:** if there is no such day, the clear-by day is the sow-by day, shown with its percentage.
+- After a repair, the new plan is tested from the stop day on, and the past is taken as fact. A date that holds keeps its day but gets a new percentage, so it can change between pakki and kacchi.
 
 ## 7. Repair (step 9)
 
@@ -215,6 +234,8 @@ Three moments only: the calendar page tears off when a farmer's date moves, the 
 | Proven | The solver proved that no plan collects more straw. |
 | Not proven | This is the best plan found in the time limit. |
 | Repair | {n} of {m} dates hold |
+| Pakki | Pakki: held in {n} of 100 test seasons |
+| Kacchi | Kacchi, still provisional: held in {n} of 100 test seasons |
 
 | Farmer page | Hindi | English |
 | --- | --- | --- |
@@ -223,6 +244,7 @@ Three moments only: the calendar page tears off when a farmer's date moves, the 
 | Step 2 | ट्रक आएगा | Truck comes |
 | Held | आपकी तारीख वही है। | Your date did not change. |
 | Moved | आपकी तारीख बदल गई है। | Your date changed. |
+| Kacchi | Not checked yet, so the page shows the English lines | This date is kacchi. It is not firm yet and can change. In our tests, your field was empty by this date {n} times out of 100. |
 | Early no | हम इस बार समय पर पराली नहीं उठा सकते। | We cannot remove the straw in time this season. |
 | Alternative | आज ही केंद्र से सुपर सीडर के बारे में पूछें। | Ask your centre about a Super Seeder today. |
 | Mock | यह नमूना डेटा है। | This is mock data. |

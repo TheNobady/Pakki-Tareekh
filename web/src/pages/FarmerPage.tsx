@@ -92,6 +92,7 @@ function FarmerDate({ farmer, language }: { farmer: Farmer; language: Language }
     )
   }
 
+  const kacchi = text.kacchi ?? FARMER_TEXT.en.kacchi!
   const steps = [
     { name: text.balerComes, day: farmer.baleDay, icon: Tractor },
     { name: text.truckComes, day: farmer.liftDay, icon: Truck },
@@ -112,13 +113,21 @@ function FarmerDate({ farmer, language }: { farmer: Farmer; language: Language }
             <CalendarPage day={farmer.clearByDay} locale={text.locale} />
           </motion.div>
         </AnimatePresence>
-        {farmer.status === 'HELD' && (
+        {/* The stamp says "pakki", so a date that holds but is not firm does not get it. */}
+        {farmer.status === 'HELD' && farmer.pakki && (
           <div className="absolute top-18 right-0">
             <Stamp text={text.stamp} large />
           </div>
         )}
       </div>
-      <h1 className="mt-5 text-center text-2xl font-bold text-night">{text.date}</h1>
+      {farmer.pakki ? (
+        <h1 className="mt-5 text-center text-2xl font-bold text-night">{text.date}</h1>
+      ) : (
+        <div lang={text.kacchi ? language : 'en'} className="mt-5 rounded border-l-4 border-straw bg-straw/20 p-4">
+          <h1 className="text-2xl font-bold">{kacchi.title}</h1>
+          {farmer.percent !== null && <p className="mt-1 text-lg">{kacchi.tested(farmer.percent)}</p>}
+        </div>
+      )}
       <p role="status" className="mt-1 text-center text-lg">
         {farmer.status === 'HELD' && text.held}
         {farmer.status === 'MOVED' && text.moved}

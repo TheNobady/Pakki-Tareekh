@@ -12,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import pakki.plan.BadDays;
 import pakki.plan.LotPlan;
 import pakki.plan.ManualPlanner;
 import pakki.plan.Plan;
@@ -92,7 +93,7 @@ public class SeasonService {
         if (season.state() == SeasonState.ISSUED) {
             throw ApiException.wrongState("The farmers already have their dates.");
         }
-        List<LotDate> dates = Promises.give(season.data(), season.currentPlan());
+        List<LotDate> dates = Promises.give(season.data(), season.currentPlan(), BadDays.DEFAULT);
         Season issued = new Season(id, SeasonState.ISSUED, season.data(), season.plans(), dates, List.of());
         store.save(issued);
         return issued;
@@ -119,7 +120,8 @@ public class SeasonService {
 
             // The first three plans stay, so they can still be compared.
             List<Plan> plans = Stream.concat(season.plans().stream().limit(3), Stream.of(repaired)).toList();
-            List<LotDate> dates = Promises.update(data, repaired, season.dates(), stops, stop.fromDay());
+            List<LotDate> dates =
+                    Promises.update(data, repaired, season.dates(), stops, stop.fromDay(), BadDays.DEFAULT);
             Season updated = new Season(id, SeasonState.ISSUED, data, plans, dates, stops);
             store.save(updated);
             return updated;
@@ -146,6 +148,8 @@ public class SeasonService {
                 lot.tonnes(),
                 date.status(),
                 date.clearByDay(),
+                date.pakki(),
+                date.percent(),
                 served ? work.baleDay() : null,
                 work.liftDay(),
                 date.earlyNo());

@@ -8,6 +8,8 @@ type Text = {
   title: string
   lot: (id: string, village: string, tonnes: number) => string
   date: string
+  /** For a date that is not firm yet. Left out until the wording is checked. The page then shows the English lines. */
+  kacchi?: { title: string; tested: (percent: number) => string }
   balerComes: string
   truckComes: string
   held: string
@@ -57,6 +59,10 @@ export const FARMER_TEXT: Record<Language, Text> = {
     title: 'Your date',
     lot: (id, village, tonnes) => `Lot ${id}, ${village}, ${tonnes} t`,
     date: 'Your field will be empty by this date.',
+    kacchi: {
+      title: 'This date is kacchi. It is not firm yet and can change.',
+      tested: (percent) => `In our tests, your field was empty by this date ${percent} times out of 100.`,
+    },
     balerComes: 'Baler comes',
     truckComes: 'Truck comes',
     held: 'Your date did not change.',

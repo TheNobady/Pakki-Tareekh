@@ -1,4 +1,4 @@
-import type { Buyer, Lot, LotDate, LotPlan } from '../api/types'
+import type { BadDays, Buyer, Lot, LotDate, LotPlan } from '../api/types'
 import { shortDate } from '../dates'
 
 export const windowText = (lot: Lot) => `Baler can start ${shortDate(lot.readyDay)}, sow by ${shortDate(lot.sowByDay)}`
@@ -14,6 +14,25 @@ export function workText(plan: LotPlan, buyers: Buyer[]): string {
   }
   const buyer = buyers.find((each) => each.id === plan.buyerId)?.name
   return `${baler}, truck on ${shortDate(plan.liftDay)} to ${buyer}`
+}
+
+/** How firm one farmer's date is. Empty for an early no. */
+export function firmText(date: LotDate): string {
+  if (date.clearByDay === null) return ''
+  const word = date.pakki ? 'Pakki' : 'Kacchi, still provisional'
+  return `${word}: held in ${date.percent} of 100 test seasons`
+}
+
+/** The assumptions behind the dates, in words. */
+export function badDaysText(rates: BadDays): string {
+  return (
+    `The plan is played through ${rates.seasons.toLocaleString('en-IN')} made-up seasons. ` +
+    `In each one, every baler has a ${rates.breakdownChance}% chance to break for 1 to ${rates.breakdownMaxDays} days, ` +
+    `there is a ${rates.wetDayChance}% chance of one wet day without work, ` +
+    `each lot has a ${rates.lateLotChance}% chance to be ready 1 to ${rates.lateMaxDays} days late, ` +
+    `and each day has a ${rates.missingTruckChance}% chance that one truck is missing. ` +
+    `A date is pakki if it holds in at least ${rates.firmPercent} of 100. These rates are assumptions, not measurements.`
+  )
 }
 
 /** What a repair did to one farmer's date. Empty before any repair, or if nothing changed for them. */
