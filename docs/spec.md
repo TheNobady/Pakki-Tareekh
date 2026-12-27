@@ -89,12 +89,15 @@ Goals, solved one after the other. After each one, add its result as a limit and
 
 1. Minimum tonnes not collected. The first hint is the URGENT plan.
 2. Minimum truck km.
-3. Shorter baler routes, by moving and swapping lots between balers and days. This is a plain search after the solver, limited to half a second. It must keep every limit in section 4.
+3. The most spare days. Truck km may grow to 1.08 × the result of goal 2. Then make this sum small, with `C = {100, 45, 20, 8, 3, 1, 0}`:
+   - baler on day d: `2 × C[min(6, sowByDay - d)] + d`
+   - truck on day d: `C[min(6, sowByDay - d)] + 2 × d`
+4. Shorter baler routes, by moving a lot to another baler or an earlier day, or swapping two lots of the same day. Work never moves to a later day. This is a plain search after the solver, limited to half a second. It must keep every limit in section 4.
 
 Settings:
 
 - `num_workers = 2`, `random_seed = 1`.
-- `SOLVER_SECONDS` is the total for one solve. The default is 8. Split it evenly across the solver goals to get `max_time_in_seconds`.
+- `SOLVER_SECONDS` is the total for one solve. The default is 8. Goals 1 and 2 get a quarter each and goal 3 gets half. In a repair, the last goal gets two fifths and the others a fifth each.
 - Accept `OPTIMAL` or `FEASIBLE`. Set `provenBest` only if goal 1 is `OPTIMAL`.
 - If a manual plan leaves less straw than the solver result, use that manual plan and log a warning.
 - Call `Loader.loadNativeLibraries()` once, at startup.
@@ -111,7 +114,7 @@ Input: baler, `fromDay` (1 to 14), `days` (1 to 7). One stop per baler. A later 
 3. Every other lot is planned again from `fromDay`, including lots that got an early no.
 4. The stopped baler has no variables on its stopped days.
 
-Goals in order: fewest broken dates, then fewest tonnes not collected, then least truck km, then shorter baler routes as in section 6. A date holds if the new `liftDay` ≤ the promised clear-by day. If the repair fails, keep the old plan and show an error.
+Goals in order: fewest broken dates, then fewest tonnes not collected, then least truck km, then the most spare days and shorter baler routes as in section 6. A date holds if the new `liftDay` ≤ the promised clear-by day. If the repair fails, keep the old plan and show an error.
 
 | Result for the lot | Status | Farmer's date |
 | --- | --- | --- |

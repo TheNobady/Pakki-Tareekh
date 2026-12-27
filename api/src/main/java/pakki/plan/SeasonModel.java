@@ -35,6 +35,9 @@ final class SeasonModel {
     private final Past past;
     private final List<Pack> packs = new ArrayList<>();
     private final List<Lift> lifts = new ArrayList<>();
+    /** What it costs to work this many days before the sow-by day. The last day costs most, 6 days or more are free. */
+    private static final int[] THIN_MARGIN = {100, 45, 20, 8, 3, 1, 0};
+
     /** Is this lot collected? By lot ID. */
     private final Map<String, BoolVar> collected = new HashMap<>();
 
@@ -178,6 +181,25 @@ final class SeasonModel {
             metres.addTerm(lift.yes, Math.round(Travel.truckKm(lift.lot, lift.buyer) * 1000));
         }
         return metres.build();
+    }
+
+    /**
+     * Goal: work with few spare days before the sow-by day. The bale day counts double, because a late baler
+     * also delays the truck. The small day terms pull work earlier, and keep bales in the field for less time.
+     */
+    LinearExpr thinMargins() {
+        LinearExprBuilder cost = LinearExpr.newBuilder();
+        for (Pack pack : packs) {
+            cost.addTerm(pack.yes, 2 * thinMargin(pack.lot, pack.day) + pack.day);
+        }
+        for (Lift lift : lifts) {
+            cost.addTerm(lift.yes, thinMargin(lift.lot, lift.day) + 2 * lift.day);
+        }
+        return cost.build();
+    }
+
+    private static int thinMargin(Lot lot, int day) {
+        return THIN_MARGIN[Math.min(THIN_MARGIN.length - 1, lot.sowByDay() - day)];
     }
 
     /** Tells the solver where to start looking. It is only advice. */

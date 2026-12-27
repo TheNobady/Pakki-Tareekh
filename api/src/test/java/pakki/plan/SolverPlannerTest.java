@@ -66,6 +66,23 @@ class SolverPlannerTest {
     }
 
     @Test
+    void worksEarlyWhenNothingElseMatters() {
+        // Straw and distance are the same on every day, so only the spare days decide.
+        MockData data = new MockData(
+                0,
+                Level.TIGHT,
+                List.of(),
+                List.of(new Lot("L01", "Keharpur", 0, 0, 40, 2, 9, 1)),
+                List.of(new Buyer("MILL", "Mill", 1, 0, 100, 1000)),
+                List.of(new Baler("B1", 0, 0)),
+                4);
+
+        Plan ours = new SolverPlanner(4).plan(data, ManualPlanner.phone(data), ManualPlanner.urgent(data));
+
+        assertThat(ours.lots()).containsExactly(new LotPlan("L01", "B1", 2, "MILL", 2));
+    }
+
+    @Test
     void usesTheBestManualPlanWhenTheSolverHasNoTime() {
         // On seed 3, first-call-first leaves less straw than urgent-first.
         MockData data = MockDataGenerator.generate(3, Level.FEW);

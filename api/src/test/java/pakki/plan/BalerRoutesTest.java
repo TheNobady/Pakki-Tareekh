@@ -15,12 +15,19 @@ class BalerRoutesTest {
 
     @Test
     void swapsTwoLotsWhenNeitherCanMoveAlone() {
-        // Two 40 t lots can't share a day. Going to km 20 and back to km 10 is 39 road km.
-        // The other way round is 26.
+        // Two 40 t lots can't share a baler. B1 starts at km 0 and B2 at km 30, so each has the far lot.
+        List<LotPlan> plan = List.of(new LotPlan("L01", "B2", 0, "MILL", 1), new LotPlan("L02", "B1", 0, "MILL", 1));
+
+        assertThat(shorten(2, 40, plan)).containsExactly(
+                new LotPlan("L01", "B1", 0, "MILL", 1), new LotPlan("L02", "B2", 0, "MILL", 1));
+    }
+
+    @Test
+    void neverMovesWorkToALaterDay() {
+        // Going to km 20 and back to km 10 is 39 road km. The other way round is 26, but L02 would be a day later.
         List<LotPlan> plan = List.of(new LotPlan("L01", "B1", 1, "MILL", 1), new LotPlan("L02", "B1", 0, "MILL", 1));
 
-        assertThat(shorten(40, 1, plan)).containsExactly(
-                new LotPlan("L01", "B1", 0, "MILL", 1), new LotPlan("L02", "B1", 1, "MILL", 1));
+        assertThat(shorten(1, 40, plan)).isEqualTo(plan);
     }
 
     @Test
@@ -28,7 +35,7 @@ class BalerRoutesTest {
         // Two 20 t lots fit in one day, so the baler can visit both on the way out.
         List<LotPlan> plan = List.of(new LotPlan("L01", "B1", 1, "MILL", 1), new LotPlan("L02", "B1", 0, "MILL", 0));
 
-        assertThat(shorten(20, 1, plan)).containsExactly(
+        assertThat(shorten(1, 20, plan)).containsExactly(
                 new LotPlan("L01", "B1", 0, "MILL", 1), new LotPlan("L02", "B1", 0, "MILL", 0));
     }
 
@@ -37,7 +44,7 @@ class BalerRoutesTest {
         // The swap would be shorter, but L02 is lifted on day 0.
         List<LotPlan> plan = List.of(new LotPlan("L01", "B1", 1, "MILL", 1), new LotPlan("L02", "B1", 0, "MILL", 0));
 
-        assertThat(shorten(40, 1, plan)).isEqualTo(plan);
+        assertThat(shorten(1, 40, plan)).isEqualTo(plan);
     }
 
     @Test
@@ -52,10 +59,14 @@ class BalerRoutesTest {
         assertThat(after.travelKm()).isLessThan(before.travelKm());
         assertThat(after.lots()).extracting(LotPlan::liftDay)
                 .isEqualTo(before.lots().stream().map(LotPlan::liftDay).toList());
+        for (int i = 0; i < before.lots().size(); i++) {
+            Integer oldDay = before.lots().get(i).baleDay();
+            assertThat(oldDay == null || after.lots().get(i).baleDay() <= oldDay).isTrue();
+        }
     }
 
-    /** The baler starts at km 0. L01 is at km 10 and L02 at km 20, both open on days 0 and 1. */
-    private static List<LotPlan> shorten(int tonnesEach, double seconds, List<LotPlan> plan) {
+    /** B1 starts at km 0 and B2 at km 30. L01 is at km 10 and L02 at km 20, both open on days 0 and 1. */
+    private static List<LotPlan> shorten(int balers, int tonnesEach, List<LotPlan> plan) {
         MockData data = new MockData(
                 0,
                 Level.FEW,
@@ -64,8 +75,8 @@ class BalerRoutesTest {
                         new Lot("L01", "Keharpur", 10, 0, tonnesEach, 0, 1, 1),
                         new Lot("L02", "Keharpur", 20, 0, tonnesEach, 0, 1, 2)),
                 List.of(new Buyer("MILL", "Mill", 15, 0, 100, 1000)),
-                List.of(new Baler("B1", 0, 0)),
+                List.of(new Baler("B1", 0, 0), new Baler("B2", 30, 0)).subList(0, balers),
                 4);
-        return BalerRoutes.shorten(data, List.of(), 0, plan, seconds);
+        return BalerRoutes.shorten(data, List.of(), 0, plan, 1);
     }
 }
