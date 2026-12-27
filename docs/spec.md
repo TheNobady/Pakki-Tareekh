@@ -37,7 +37,8 @@ Use `new java.util.Random(seed)`. The default seed is 10. Do not search for a se
 
 | Level | Balers | Trucks | Screen name |
 | --- | --- | --- | --- |
-| `FEW` (default) | 2 | 4 | Few machines |
+| `FEW` | 2 | 4 | Few machines |
+| `TIGHT` (default) | 3 | 5 | Just enough machines |
 | `ENOUGH` | 4 | 7 | Enough machines |
 
 ## 3. Distances
@@ -128,7 +129,7 @@ Tests: lots that are already done never change, `HELD` appears only when the dat
 | Method and path | Use | Success |
 | --- | --- | --- |
 | `GET /api/health` | Solves a tiny model | 200 `{"solver":"OPTIMAL"}` |
-| `POST /api/seasons` | Body `{"level":"FEW"}` | 201, Season |
+| `POST /api/seasons` | Body `{"level":"TIGHT"}` | 201, Season |
 | `GET /api/seasons/{id}` | All board data, including plans and dates | 200, Season |
 | `POST /api/seasons/{id}/plans` | Make the three plans | 200, Season |
 | `POST /api/seasons/{id}/dates` | Give the dates | 200, Season |

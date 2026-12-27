@@ -1,6 +1,6 @@
 // These types have the same names and fields as the Java records.
 
-export type Level = 'FEW' | 'ENOUGH'
+export type Level = 'FEW' | 'TIGHT' | 'ENOUGH'
 export type SeasonState = 'DRAFT' | 'PLANNED' | 'ISSUED'
 export type PlanKind = 'PHONE' | 'URGENT' | 'OURS' | 'REPAIR'
 

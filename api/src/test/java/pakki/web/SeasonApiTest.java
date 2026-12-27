@@ -113,7 +113,7 @@ class SeasonApiTest {
 
     @Test
     void stoppingABalerRepairsThePlanAndUpdatesTheFarmers() throws Exception {
-        String id = JsonPath.read(create("ENOUGH"), "$.id");
+        String id = JsonPath.read(create("TIGHT"), "$.id");
         stop(id, "B1", 5, 4).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("WRONG_STATE"));
         mvc.perform(post("/api/seasons/" + id + "/plans")).andExpect(status().isOk());
         mvc.perform(post("/api/seasons/" + id + "/dates")).andExpect(status().isOk());

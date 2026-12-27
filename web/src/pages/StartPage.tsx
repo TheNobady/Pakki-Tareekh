@@ -9,12 +9,13 @@ import { usePageTitle } from '../ui/usePageTitle'
 
 const LEVELS: { level: Level; name: string; machines: string }[] = [
   { level: 'FEW', name: 'Few machines', machines: '2 balers, 4 trucks' },
+  { level: 'TIGHT', name: 'Just enough machines', machines: '3 balers, 5 trucks' },
   { level: 'ENOUGH', name: 'Enough machines', machines: '4 balers, 7 trucks' },
 ]
 
 export function StartPage() {
   usePageTitle('One firm date for every field')
-  const [level, setLevel] = useState<Level>('FEW')
+  const [level, setLevel] = useState<Level>('TIGHT')
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const open = useMutation({

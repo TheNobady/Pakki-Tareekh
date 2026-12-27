@@ -55,7 +55,7 @@ Rules that affect the build:
 | Backup host | Render free, same Docker image | Slower CPU. Set `SOLVER_SECONDS=40` there |
 | Database | None. Seasons live in memory behind a `SeasonStore` interface | All data is mock and each visitor gets a new season |
 | Long solves | Plain HTTP request, one solve at a time | A solve takes seconds. No job queue |
-| Default season | Few machines: 2 balers, 4 trucks | With plenty of machines, there is little to compare |
+| Default season | Just enough machines: 3 balers, 5 trucks | With 2 balers no planner can collect all the straw: they can pack 1,440 t in 16 days and there are 1,465 t |
 | Map | Our own SVG drawing | Village names are invented, so real map tiles would mislead |
 | Farmer languages | Hindi (default) and English | Punjabi only after a reader checks it |
 | Repair priority | Dates first, then straw, then distance | The promise is the product |
@@ -114,6 +114,7 @@ The same seed always gives the same season. The demo uses seed `10`. Do not sear
 | Power plant | 60 tonnes a day, 550 in total |
 | Paper mill | 45 tonnes a day, 400 in total |
 | Few machines | 2 balers, 4 trucks |
+| Just enough machines (default) | 3 balers, 5 trucks |
 | Enough machines | 4 balers, 7 trucks |
 
 **Distance:** straight line × 1.3. Trips = tonnes ÷ 9, rounded up. Truck distance = 2 × trips × distance to the buyer. Baler distance = start point through its lots day by day, nearest lot first, no return trip. Total travel = truck plus baler distance.
@@ -168,7 +169,7 @@ The same seed always gives the same season. The demo uses seed `10`. Do not sear
 | Call | What it does |
 | --- | --- |
 | `GET /api/health` | Solves a tiny model and returns `OPTIMAL` |
-| `POST /api/seasons` | Makes a season. Body: `{"level":"FEW"}` or `{"level":"ENOUGH"}` |
+| `POST /api/seasons` | Makes a season. Body: `{"level":"TIGHT"}`, or `FEW` or `ENOUGH` |
 | `GET /api/seasons/{id}` | Returns the lots, machines, buyers, plans, dates and stops |
 | `POST /api/seasons/{id}/plans` | Makes all three plans |
 | `POST /api/seasons/{id}/dates` | Gives the dates and early nos |

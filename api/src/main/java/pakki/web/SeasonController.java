@@ -31,7 +31,7 @@ public class SeasonController {
     @ResponseStatus(HttpStatus.CREATED)
     public Season create(@RequestBody NewSeason request) {
         if (request.level() == null) {
-            throw ApiException.invalidInput("Choose a level: FEW or ENOUGH.");
+            throw ApiException.invalidInput("Choose a level: FEW, TIGHT or ENOUGH.");
         }
         return seasons.create(request.level());
     }

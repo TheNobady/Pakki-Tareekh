@@ -28,6 +28,8 @@ class SolverPlannerTest {
     @ParameterizedTest
     @CsvSource({
         "FEW,1", "FEW,2", "FEW,3", "FEW,4", "FEW,5", "FEW,6", "FEW,7", "FEW,8", "FEW,9", "FEW,10",
+        "TIGHT,1", "TIGHT,2", "TIGHT,3", "TIGHT,4", "TIGHT,5",
+        "TIGHT,6", "TIGHT,7", "TIGHT,8", "TIGHT,9", "TIGHT,10",
         "ENOUGH,1", "ENOUGH,2", "ENOUGH,3", "ENOUGH,4", "ENOUGH,5",
         "ENOUGH,6", "ENOUGH,7", "ENOUGH,8", "ENOUGH,9", "ENOUGH,10"
     })

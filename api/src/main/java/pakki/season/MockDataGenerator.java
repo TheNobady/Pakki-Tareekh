@@ -28,7 +28,7 @@ public final class MockDataGenerator {
                 buyer(random, "PELLET", "Pellet plant", 70, 750),
                 buyer(random, "POWER", "Power plant", 60, 550),
                 buyer(random, "PAPER", "Paper mill", 45, 400));
-        // Balers come last, so both levels have the same lots and buyers.
+        // Balers come last, so every level has the same lots and buyers.
         List<Baler> balers = IntStream.rangeClosed(1, level.balers)
                 .mapToObj(n -> new Baler("B" + n, uniform(random, 0, AREA_KM), uniform(random, 0, AREA_KM)))
                 .toList();

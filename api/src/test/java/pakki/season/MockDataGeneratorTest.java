@@ -21,12 +21,15 @@ class MockDataGeneratorTest {
     @Test
     void levelsDifferOnlyInMachines() {
         MockData few = MockDataGenerator.generate(10, Level.FEW);
+        MockData tight = MockDataGenerator.generate(10, Level.TIGHT);
         MockData enough = MockDataGenerator.generate(10, Level.ENOUGH);
 
-        assertThat(few.lots()).isEqualTo(enough.lots());
-        assertThat(few.buyers()).isEqualTo(enough.buyers());
+        assertThat(few.lots()).isEqualTo(tight.lots()).isEqualTo(enough.lots());
+        assertThat(few.buyers()).isEqualTo(tight.buyers()).isEqualTo(enough.buyers());
         assertThat(few.balers()).hasSize(2);
         assertThat(few.trucks()).isEqualTo(4);
+        assertThat(tight.balers()).hasSize(3);
+        assertThat(tight.trucks()).isEqualTo(5);
         assertThat(enough.balers()).hasSize(4);
         assertThat(enough.trucks()).isEqualTo(7);
     }
