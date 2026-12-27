@@ -19,7 +19,7 @@ export function SeasonDay({ season, day }: { season: Season; day: number }) {
           The season is on <b>{longDate(currentDay)}</b>
         </h2>
         {currentDay < LAST_DAY && (
-          <ActionButton busy={move.isPending} onClick={() => move.mutate()}>
+          <ActionButton busy={move.isPending || season.openStops.length > 0} onClick={() => move.mutate()}>
             Move to {shortDate(target)}
           </ActionButton>
         )}

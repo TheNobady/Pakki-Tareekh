@@ -77,7 +77,7 @@ export function StopBaler({ season, day, balerId, onChoose, onRepaired }: Props)
         </div>
       )}
       <div role="status">
-        {stop.isPending && (
+        {(stop.isPending || season.openStops.length > 0) && (
           <div className="mt-3">
             <Working text="Repairing the plan. This takes a few seconds." />
           </div>

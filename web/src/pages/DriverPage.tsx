@@ -75,7 +75,7 @@ export function DriverPage() {
 }
 
 function Jobs({ token, driver, text }: { token: string; driver: Driver; text: DriverText }) {
-  const { balerId, currentDay, today, tomorrow } = driver
+  const { balerId, currentDay, today, tomorrow, replanning } = driver
   const queryClient = useQueryClient()
   // Every answer is the whole page, so the screen always shows what the server knows.
   const save = {
@@ -87,7 +87,9 @@ function Jobs({ token, driver, text }: { token: string; driver: Driver; text: Dr
   }
   const tap = useMutation({ mutationFn: (job: { lotId: string; done: boolean }) => tapJob(token, job.lotId, job.done), ...save })
   const breakdown = useMutation({ mutationFn: (days: number) => reportBreakdown(token, days), ...save })
-  const busy = tap.isPending || breakdown.isPending
+  // Any driver's breakdown stops all taps until the new plan is there.
+  const waiting = breakdown.isPending || replanning
+  const busy = tap.isPending || waiting
   const error = tap.error ?? breakdown.error
 
   return (
@@ -98,6 +100,12 @@ function Jobs({ token, driver, text }: { token: string; driver: Driver; text: Dr
         <p role="alert" className="mt-3 text-error">
           {error.message}
         </p>
+      )}
+
+      {waiting && (
+        <div role="status" className="mt-4">
+          <Working text={text.replanning} />
+        </div>
       )}
 
       <h2 className="mt-5 text-lg font-bold">{text.today}</h2>
@@ -131,7 +139,7 @@ function Jobs({ token, driver, text }: { token: string; driver: Driver; text: Dr
       )}
 
       {balerId && (
-        <Breakdown driver={driver} text={text} busy={busy} running={breakdown.isPending} onSend={(days) => breakdown.mutate(days)} />
+        <Breakdown driver={driver} text={text} busy={busy} running={waiting} onSend={(days) => breakdown.mutate(days)} />
       )}
     </>
   )
@@ -201,13 +209,7 @@ function Breakdown({ driver, text, busy, running, onSend }: BreakdownProps) {
       </p>
     )
   }
-  if (running) {
-    return (
-      <div role="status" className="mt-8">
-        <Working text={text.replanning} />
-      </div>
-    )
-  }
+  if (running) return null
   if (!open) {
     return (
       <button disabled={busy} onClick={() => setOpen(true)} className={`${bigButton} mt-8 border-2 border-vermilion`}>

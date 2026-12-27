@@ -92,6 +92,7 @@ const driver: Driver = {
   ],
   tomorrow: [{ lotId: 'L09', village: 'Neelwal', tonnes: 40, buyer: null, done: false, canDo: true }],
   stop: null,
+  replanning: false,
 }
 
 function openDriver(data: Driver) {
@@ -106,6 +107,11 @@ test('a baler driver sees the jobs of today and tomorrow, and can report a break
     expect(html).toContain(text)
   }
   expect(openDriver({ ...driver, stop: { balerId: 'B1', fromDay: 5, days: 4 } })).toContain('from 25 Oct to 28 Oct')
+})
+
+test('a repair that a driver started is visible on every driver page', () => {
+  expect(openDriver({ ...driver, balerId: 'B2', replanning: true })).toContain('Re-planning the block')
+  expect(openDriver(driver)).not.toContain('Re-planning the block')
 })
 
 test('a truck driver sees the buyer, and has to wait for the baler', () => {

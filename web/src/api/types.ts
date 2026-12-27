@@ -94,7 +94,7 @@ export type Farmer = {
 export type Job = { lotId: string; village: string; tonnes: number; buyer: string | null; done: boolean; canDo: boolean }
 
 /** balerId is null on the page that all truck drivers share. */
-export type Driver = { balerId: string | null; currentDay: number; today: Job[]; tomorrow: Job[]; stop: Stop | null }
+export type Driver = { balerId: string | null; currentDay: number; today: Job[]; tomorrow: Job[]; stop: Stop | null; replanning: boolean }
 
 export type DriverLink = { token: string; balerId: string | null }
 
@@ -112,11 +112,15 @@ export type BadDays = {
 
 export type Season = {
   id: string
+  /** Goes up by one with every change. */
+  version: number
   state: SeasonState
   data: MockData
   plans: Plan[]
   dates: LotDate[]
   stops: Stop[]
+  /** Breakdowns whose repair still runs. */
+  openStops: Stop[]
   currentDay: number
   /** The day each lot was tapped as done by a driver, by lot ID. */
   taps: { baled: Record<string, number>; lifted: Record<string, number> }
