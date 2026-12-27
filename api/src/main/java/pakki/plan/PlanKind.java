@@ -6,5 +6,7 @@ public enum PlanKind {
     /** The nearest sow-by day gets the first machine. */
     URGENT,
     /** The solver's plan. */
-    OURS
+    OURS,
+    /** The new plan after a baler stops. */
+    REPAIR
 }

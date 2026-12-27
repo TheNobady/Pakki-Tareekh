@@ -4,6 +4,8 @@ import com.google.ortools.sat.CpSolver;
 import com.google.ortools.sat.CpSolverStatus;
 import com.google.ortools.sat.LinearExpr;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,61 +13,94 @@ import org.springframework.stereotype.Component;
 import pakki.season.MockData;
 
 /**
- * Our plan. It looks at the whole season at once: first the least straw left, then the least truck distance,
- * then shorter baler routes.
+ * Our plan, and its repair. Both look at the whole season at once and solve one goal after another.
+ * Each goal keeps the results of the goals before it.
  */
 @Component
 public class SolverPlanner {
 
     private static final Logger log = LoggerFactory.getLogger(SolverPlanner.class);
-    private static final int GOALS = 2;
     private static final double ROUTE_SECONDS = 0.5;
 
-    private final double secondsPerGoal;
+    private final double solverSeconds;
 
     public SolverPlanner(@Value("${SOLVER_SECONDS:8}") double solverSeconds) {
-        this.secondsPerGoal = solverSeconds / GOALS;
+        this.solverSeconds = solverSeconds;
     }
 
+    /** Least straw left, then least truck distance, then shorter baler routes. */
     public Plan plan(MockData data, Plan phone, Plan urgent) {
         Plan bestManual = phone.strawLeftTonnes() < urgent.strawLeftTonnes() ? phone : urgent;
-        SeasonModel season = new SeasonModel(data);
-
-        // Goal 1: least straw left, starting from the urgent-first plan.
+        SeasonModel season = new SeasonModel(data, List.of(), Past.NONE);
         season.hint(urgent.lots());
-        LinearExpr strawLeft = season.strawLeft();
-        season.model.minimize(strawLeft);
-        CpSolver first = newSolver();
-        CpSolverStatus firstStatus = first.solve(season.model);
-        if (!hasPlan(firstStatus) || Math.round(first.objectiveValue()) > bestManual.strawLeftTonnes()) {
+
+        Answer straw = solve(season, season.strawLeft(), solverSeconds / 2);
+        if (!straw.found() || straw.value() > bestManual.strawLeftTonnes()) {
             log.warn("Solver ended as {} with more straw left than {}. Using that manual plan.",
-                    firstStatus, bestManual.kind());
+                    straw.status(), bestManual.kind());
             return PlanResults.finish(PlanKind.OURS, data, bestManual.lots(), false);
         }
-        List<LotPlan> lots = season.read(first);
+        Answer trucks = solve(season, season.truckMetres(), solverSeconds / 2);
 
-        // Goal 2: least truck distance, without leaving any more straw.
-        season.model.addLessOrEqual(strawLeft, Math.round(first.objectiveValue()));
-        season.hint(lots);
-        season.model.minimize(season.truckMetres());
-        CpSolver second = newSolver();
-        if (hasPlan(second.solve(season.model))) {
-            lots = season.read(second);
+        List<LotPlan> lots = trucks.found() ? trucks.lots() : straw.lots();
+        lots = BalerRoutes.shorten(data, List.of(), 0, lots, ROUTE_SECONDS);
+        return PlanResults.finish(PlanKind.OURS, data, lots, straw.status() == CpSolverStatus.OPTIMAL);
+    }
+
+    /**
+     * Plans again from a day on: fewest broken dates, then least straw left, then least truck distance,
+     * then shorter baler routes. Work before that day stays as it was.
+     *
+     * @param dates the clear-by day of each lot that has a date
+     * @return empty if the solver found no plan in time
+     */
+    public Optional<Plan> repair(
+            MockData data, Plan current, List<Stop> stops, int fromDay, Map<String, Integer> dates) {
+        SeasonModel season = new SeasonModel(data, stops, Past.before(fromDay, current.lots()));
+        season.hint(withoutStoppedWork(current.lots(), stops, fromDay));
+
+        List<LotPlan> lots = null;
+        for (LinearExpr goal : List.of(season.brokenDates(dates), season.strawLeft(), season.truckMetres())) {
+            Answer answer = solve(season, goal, solverSeconds / 3);
+            if (answer.found()) {
+                lots = answer.lots();
+            }
         }
-
-        // Step 3: shorter baler routes. The lifts stay as they are.
-        lots = BalerRoutes.shorten(data, lots, ROUTE_SECONDS);
-
-        return PlanResults.finish(PlanKind.OURS, data, lots, firstStatus == CpSolverStatus.OPTIMAL);
+        if (lots == null) {
+            return Optional.empty();
+        }
+        lots = BalerRoutes.shorten(data, stops, fromDay, lots, ROUTE_SECONDS);
+        return Optional.of(PlanResults.finish(PlanKind.REPAIR, data, lots, false));
     }
 
-    private CpSolver newSolver() {
+    /** The simplest repair: drop the lots of the stopped baler, and keep the rest. A good place to start. */
+    private static List<LotPlan> withoutStoppedWork(List<LotPlan> lots, List<Stop> stops, int fromDay) {
+        return lots.stream()
+                .filter(lot -> lot.baleDay() != null)
+                .filter(lot -> lot.baleDay() < fromDay
+                        || stops.stream().noneMatch(stop -> stop.covers(lot.balerId(), lot.baleDay())))
+                .toList();
+    }
+
+    private record Answer(CpSolverStatus status, long value, List<LotPlan> lots) {
+        boolean found() {
+            return lots != null;
+        }
+    }
+
+    /** Makes the goal as small as possible, then locks that result for the goals that follow. */
+    private static Answer solve(SeasonModel season, LinearExpr goal, double seconds) {
+        season.model.minimize(goal);
         CpSolver solver = new CpSolver();
-        solver.getParameters().setNumWorkers(2).setRandomSeed(1).setMaxTimeInSeconds(secondsPerGoal);
-        return solver;
-    }
-
-    private static boolean hasPlan(CpSolverStatus status) {
-        return status == CpSolverStatus.OPTIMAL || status == CpSolverStatus.FEASIBLE;
+        solver.getParameters().setNumWorkers(2).setRandomSeed(1).setMaxTimeInSeconds(seconds);
+        CpSolverStatus status = solver.solve(season.model);
+        if (status != CpSolverStatus.OPTIMAL && status != CpSolverStatus.FEASIBLE) {
+            return new Answer(status, 0, null);
+        }
+        long value = Math.round(solver.objectiveValue());
+        List<LotPlan> lots = season.read(solver);
+        season.model.addLessOrEqual(goal, value);
+        season.hint(lots);
+        return new Answer(status, value, lots);
     }
 }

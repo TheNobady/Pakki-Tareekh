@@ -31,13 +31,17 @@ final class SeasonModel {
     final CpModel model = new CpModel();
 
     private final MockData data;
+    private final List<Stop> stops;
+    private final Past past;
     private final List<Pack> packs = new ArrayList<>();
     private final List<Lift> lifts = new ArrayList<>();
     /** Is this lot collected? By lot ID. */
     private final Map<String, BoolVar> collected = new HashMap<>();
 
-    SeasonModel(MockData data) {
+    SeasonModel(MockData data, List<Stop> stops, Past past) {
         this.data = data;
+        this.stops = stops;
+        this.past = past;
         for (Lot lot : data.lots()) {
             addQuestions(lot);
             addLotLimits(lot);
@@ -47,11 +51,21 @@ final class SeasonModel {
         addBuyerLimits();
     }
 
-    /** Only days inside the lot's window get a question, so no answer can break the window. */
+    /**
+     * Only days inside the lot's window get a question, so no answer can break the window.
+     * Past days, past work and stopped balers (L7) get no question either.
+     */
     private void addQuestions(Lot lot) {
         collected.put(lot.id(), model.newBoolVar("collected " + lot.id()));
-        for (int day = lot.readyDay(); day <= lot.sowByDay(); day++) {
+        if (past.isDone(lot.id())) {
+            return;
+        }
+        for (int day = firstDay(lot); day <= lot.sowByDay(); day++) {
             for (Baler baler : data.balers()) {
+                int today = day;
+                if (past.isPacked(lot.id()) || stops.stream().anyMatch(stop -> stop.covers(baler.id(), today))) {
+                    continue;
+                }
                 String name = "pack %s %s %d".formatted(lot.id(), baler.id(), day);
                 packs.add(new Pack(model.newBoolVar(name), lot, baler, day));
             }
@@ -65,9 +79,16 @@ final class SeasonModel {
     /** L1: a collected lot is packed once and lifted once. L2: it is packed before it is lifted. */
     private void addLotLimits(Lot lot) {
         BoolVar isCollected = collected.get(lot.id());
-        model.addEquality(countPacks(pack -> pack.lot == lot), isCollected);
+        if (past.isDone(lot.id())) {
+            model.addEquality(isCollected, 1);
+            return;
+        }
         model.addEquality(countLifts(lift -> lift.lot == lot), isCollected);
-        for (int day = lot.readyDay(); day < lot.sowByDay(); day++) {
+        if (past.isPacked(lot.id())) {
+            return;
+        }
+        model.addEquality(countPacks(pack -> pack.lot == lot), isCollected);
+        for (int day = firstDay(lot); day < lot.sowByDay(); day++) {
             int today = day;
             // If it is lifted by today, it must be packed by today.
             model.addLessOrEqual(
@@ -108,6 +129,11 @@ final class SeasonModel {
     private void addBuyerLimits() {
         for (Buyer buyer : data.buyers()) {
             LinearExprBuilder total = LinearExpr.newBuilder();
+            for (Lot lot : data.lots()) {
+                if (past.isDone(lot.id()) && past.work().get(lot.id()).buyerId().equals(buyer.id())) {
+                    total.add(lot.tonnes()); // Already delivered.
+                }
+            }
             for (int day = 0; day <= MockData.LAST_DAY; day++) {
                 LinearExprBuilder daily = LinearExpr.newBuilder();
                 for (Lift lift : lifts) {
@@ -122,6 +148,19 @@ final class SeasonModel {
         }
     }
 
+    /** Goal: farmers whose date does not hold. dates has the clear-by day of each lot that has one. */
+    LinearExpr brokenDates(Map<String, Integer> dates) {
+        LinearExprBuilder broken = LinearExpr.newBuilder();
+        for (Lot lot : data.lots()) {
+            Integer clearByDay = dates.get(lot.id());
+            if (clearByDay != null && !past.isDone(lot.id())) {
+                broken.add(1);
+                broken.addTerm(countLifts(lift -> lift.lot == lot && lift.day <= clearByDay), -1);
+            }
+        }
+        return broken.build();
+    }
+
     /** Goal: tonnes left in the fields. */
     LinearExpr strawLeft() {
         LinearExprBuilder tonnes = LinearExpr.newBuilder();
@@ -132,7 +171,7 @@ final class SeasonModel {
         return tonnes.build();
     }
 
-    /** Goal: truck distance, in whole metres. */
+    /** Goal: truck distance still to drive, in whole metres. */
     LinearExpr truckMetres() {
         LinearExprBuilder metres = LinearExpr.newBuilder();
         for (Lift lift : lifts) {
@@ -175,11 +214,23 @@ final class SeasonModel {
         for (Lot lot : data.lots()) {
             Pack pack = packOf.get(lot.id());
             Lift lift = liftOf.get(lot.id());
-            lotPlans.add(pack == null
-                    ? new LotPlan(lot.id(), null, null, null, null)
-                    : new LotPlan(lot.id(), pack.baler.id(), pack.day, lift.buyer.id(), lift.day));
+            LotPlan before = past.work().get(lot.id());
+            if (past.isDone(lot.id())) {
+                lotPlans.add(before);
+                continue;
+            }
+            // A lot packed in the past keeps its bale slot, even if no truck can take it now.
+            String balerId = before != null ? before.balerId() : pack != null ? pack.baler.id() : null;
+            Integer baleDay = before != null ? before.baleDay() : pack != null ? (Integer) pack.day : null;
+            lotPlans.add(lift == null
+                    ? new LotPlan(lot.id(), balerId, baleDay, null, null)
+                    : new LotPlan(lot.id(), balerId, baleDay, lift.buyer.id(), lift.day));
         }
         return lotPlans;
+    }
+
+    private int firstDay(Lot lot) {
+        return Math.max(lot.readyDay(), past.fromDay());
     }
 
     private LinearExpr countPacks(Predicate<Pack> wanted) {
