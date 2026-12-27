@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { ApiError, getSeason } from '../api/client'
 import type { Season } from '../api/types'
+import { SeasonMap } from '../map/SeasonMap'
 import { mainButton } from '../ui/buttonStyle'
 import { Message } from '../ui/Message'
 
@@ -47,16 +48,19 @@ function Board({ season }: { season: Season }) {
     ['Buyers', buyers.length],
   ]
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
-      <h1 className="text-2xl font-bold text-night">Mock season</h1>
-      <dl className="mt-4 flex flex-wrap gap-x-10 gap-y-4">
-        {facts.map(([name, value]) => (
-          <div key={name}>
-            <dt>{name}</dt>
-            <dd className="text-2xl font-bold">{value}</dd>
-          </div>
-        ))}
-      </dl>
+    <main className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[1fr_22rem]">
+      <SeasonMap data={season.data} />
+      <section>
+        <h1 className="text-2xl font-bold text-night">Mock season</h1>
+        <dl className="mt-3 divide-y divide-ink/15">
+          {facts.map(([name, value]) => (
+            <div key={name} className="flex justify-between py-2">
+              <dt>{name}</dt>
+              <dd className="font-bold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
     </main>
   )
 }
