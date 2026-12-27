@@ -1,0 +1,27 @@
+import { Link, Route, Routes } from 'react-router'
+import { BoardPage } from './pages/BoardPage'
+import { StartPage } from './pages/StartPage'
+import { mainButton } from './ui/buttonStyle'
+import { Layout } from './ui/Layout'
+import { Message } from './ui/Message'
+
+export function App() {
+  return (
+    <Layout>
+      <Routes>
+        <Route path="/" element={<StartPage />} />
+        <Route path="/season/:id" element={<BoardPage />} />
+        <Route
+          path="*"
+          element={
+            <Message title="This page does not exist">
+              <Link to="/" className={mainButton}>
+                Go to the start page
+              </Link>
+            </Message>
+          }
+        />
+      </Routes>
+    </Layout>
+  )
+}

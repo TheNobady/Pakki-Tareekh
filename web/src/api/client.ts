@@ -1,0 +1,38 @@
+import type { Level, Season } from './types'
+
+/** An error with a message that can go on the screen. */
+export class ApiError extends Error {
+  readonly code: string
+
+  constructor(code: string, message: string) {
+    super(message)
+    this.code = code
+  }
+}
+
+export function createSeason(level: Level): Promise<Season> {
+  return request('/api/seasons', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ level }),
+  })
+}
+
+export function getSeason(id: string): Promise<Season> {
+  return request(`/api/seasons/${encodeURIComponent(id)}`)
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(path, init)
+  } catch {
+    throw new ApiError('OFFLINE', 'We could not reach the server. Check your connection and try again.')
+  }
+  // If the host itself fails, the answer may not be JSON.
+  const body = await response.json().catch(() => null)
+  if (!response.ok || body === null) {
+    throw new ApiError(body?.code ?? 'UNKNOWN', body?.detail ?? 'Something went wrong on the server. Try again.')
+  }
+  return body
+}
