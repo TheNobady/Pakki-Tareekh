@@ -242,9 +242,9 @@ Three moments only: the calendar page tears off when a farmer's date moves, the 
 | Date | आपका खेत इस तारीख तक खाली हो जाएगा। | Your field will be empty by this date. |
 | Step 1 | बेलर आएगा | Baler comes |
 | Step 2 | ट्रक आएगा | Truck comes |
-| Held | आपकी तारीख वही है। | Your date did not change. |
+| Held | आपकी तारीख नहीं बदली है। | Your date did not change. |
 | Moved | आपकी तारीख बदल गई है। | Your date changed. |
-| Kacchi | Not checked yet, so the page shows the English lines | This date is kacchi. It is not firm yet and can change. In our tests, your field was empty by this date {n} times out of 100. |
+| Kacchi | यह तारीख अभी पक्की नहीं है। यह बदल सकती है। हमारे अनुमान से, इस तारीख तक आपका खेत खाली होने की संभावना 100 में से {n} है। | This date is not firm yet. It can change. By our estimate, the chance that your field is empty by this date is {n} in 100. |
 | Early no | हम इस बार समय पर पराली नहीं उठा सकते। | We cannot remove the straw in time this season. |
 | Alternative | आज ही केंद्र से सुपर सीडर के बारे में पूछें। | Ask your centre about a Super Seeder today. |
 | Mock | यह नमूना डेटा है। | This is mock data. |
@@ -253,7 +253,7 @@ Three moments only: the calendar page tears off when a farmer's date moves, the 
 | --- | --- | --- |
 | `NO_BALER` | आपकी बुवाई की तारीख से पहले कोई बेलर खाली नहीं है। | No baler is free before your sowing date. |
 | `NO_TRUCK` | आपकी बुवाई की तारीख से पहले कोई ट्रक खाली नहीं है। | No truck is free before your sowing date. |
-| `BUYER_FULL` | आपकी बुवाई की तारीख से पहले खरीदार और पराली नहीं ले सकते। | The buyers cannot take more straw before your sowing date. |
-| `NO_TIME` | आपकी बुवाई की तारीख से पहले समय कम है। | There is not enough time before your sowing date. |
+| `BUYER_FULL` | आपकी बुवाई की तारीख से पहले खरीदार इससे ज़्यादा पराली नहीं ले सकते। | The buyers cannot take more straw before your sowing date. |
+| `NO_TIME` | आपकी बुवाई की तारीख से पहले पर्याप्त समय नहीं है। | There is not enough time before your sowing date. |
 
 Ojas checks every Hindi line before it goes on the page.

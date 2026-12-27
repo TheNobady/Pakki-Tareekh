@@ -68,14 +68,14 @@ test('a farmer with an early no sees the reason and what to do, but no date', ()
 })
 
 test('after a repair, the farmer reads whether the date changed', () => {
-  expect(openFarmer({ ...farmer, status: 'HELD' })).toContain('आपकी तारीख वही है।')
+  expect(openFarmer({ ...farmer, status: 'HELD' })).toContain('आपकी तारीख नहीं बदली है।')
   expect(openFarmer({ ...farmer, status: 'MOVED' })).toContain('आपकी तारीख बदल गई है।')
-  expect(openFarmer(farmer)).not.toContain('आपकी तारीख वही है।')
+  expect(openFarmer(farmer)).not.toContain('आपकी तारीख नहीं बदली है।')
 })
 
 test('a date that is not firm is marked, and never gets the stamp', () => {
   const html = openFarmer({ ...farmer, status: 'HELD', pakki: false, percent: 71 })
-  expect(html).toContain('71 times out of 100')
+  expect(html).toContain('100 में से 71 है।')
   expect(html).not.toContain('border-4')
   expect(openFarmer({ ...farmer, status: 'HELD' })).toContain('border-4')
 })

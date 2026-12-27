@@ -8,8 +8,8 @@ type Text = {
   title: string
   lot: (id: string, village: string, tonnes: number) => string
   date: string
-  /** For a date that is not firm yet. Left out until the wording is checked. The page then shows the English lines. */
-  kacchi?: { title: string; tested: (percent: number) => string }
+  /** For a date that is not firm yet. */
+  kacchi: { title: string; tested: (percent: number) => string }
   balerComes: string
   truckComes: string
   held: string
@@ -33,23 +33,27 @@ export const FARMER_TEXT: Record<Language, Text> = {
     title: 'पक्की तारीख',
     lot: (id, village, tonnes) => `लॉट ${id}, ${village}, ${tonnes} टन`,
     date: 'आपका खेत इस तारीख तक खाली हो जाएगा।',
+    kacchi: {
+      title: 'यह तारीख अभी पक्की नहीं है। यह बदल सकती है।',
+      tested: (percent) => `हमारे अनुमान से, इस तारीख तक आपका खेत खाली होने की संभावना 100 में से ${percent} है।`,
+    },
     balerComes: 'बेलर आएगा',
     truckComes: 'ट्रक आएगा',
-    held: 'आपकी तारीख वही है।',
+    held: 'आपकी तारीख नहीं बदली है।',
     moved: 'आपकी तारीख बदल गई है।',
     stamp: 'पक्की तारीख',
     earlyNo: 'हम इस बार समय पर पराली नहीं उठा सकते।',
     reasons: {
       NO_BALER: 'आपकी बुवाई की तारीख से पहले कोई बेलर खाली नहीं है।',
       NO_TRUCK: 'आपकी बुवाई की तारीख से पहले कोई ट्रक खाली नहीं है।',
-      BUYER_FULL: 'आपकी बुवाई की तारीख से पहले खरीदार और पराली नहीं ले सकते।',
-      NO_TIME: 'आपकी बुवाई की तारीख से पहले समय कम है।',
+      BUYER_FULL: 'आपकी बुवाई की तारीख से पहले खरीदार इससे ज़्यादा पराली नहीं ले सकते।',
+      NO_TIME: 'आपकी बुवाई की तारीख से पहले पर्याप्त समय नहीं है।',
     },
     alternative: 'आज ही केंद्र से सुपर सीडर के बारे में पूछें।',
     mock: 'यह नमूना डेटा है।',
     loading: 'आपकी तारीख आ रही है…',
-    loadFailed: 'तारीख नहीं मिल पाई। अपना इंटरनेट देखें।',
-    tryAgain: 'फिर कोशिश करें',
+    loadFailed: 'तारीख नहीं मिल पाई। अपना इंटरनेट जाँचें।',
+    tryAgain: 'फिर से कोशिश करें',
     badLink: 'यह लिंक अब काम नहीं करता।',
     askCentre: 'केंद्र से नया लिंक माँगें।',
     offline: 'इंटरनेट नहीं है। यह पिछली बार मिली तारीख है।',
@@ -60,8 +64,8 @@ export const FARMER_TEXT: Record<Language, Text> = {
     lot: (id, village, tonnes) => `Lot ${id}, ${village}, ${tonnes} t`,
     date: 'Your field will be empty by this date.',
     kacchi: {
-      title: 'This date is kacchi. It is not firm yet and can change.',
-      tested: (percent) => `In our tests, your field was empty by this date ${percent} times out of 100.`,
+      title: 'This date is not firm yet. It can change.',
+      tested: (percent) => `By our estimate, the chance that your field is empty by this date is ${percent} in 100.`,
     },
     balerComes: 'Baler comes',
     truckComes: 'Truck comes',

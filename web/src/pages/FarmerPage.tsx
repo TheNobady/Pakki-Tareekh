@@ -92,7 +92,6 @@ function FarmerDate({ farmer, language }: { farmer: Farmer; language: Language }
     )
   }
 
-  const kacchi = text.kacchi ?? FARMER_TEXT.en.kacchi!
   const steps = [
     { name: text.balerComes, day: farmer.baleDay, icon: Tractor },
     { name: text.truckComes, day: farmer.liftDay, icon: Truck },
@@ -123,9 +122,9 @@ function FarmerDate({ farmer, language }: { farmer: Farmer; language: Language }
       {farmer.pakki ? (
         <h1 className="mt-5 text-center text-2xl font-bold text-night">{text.date}</h1>
       ) : (
-        <div lang={text.kacchi ? language : 'en'} className="mt-5 rounded border-l-4 border-straw bg-straw/20 p-4">
-          <h1 className="text-2xl font-bold">{kacchi.title}</h1>
-          {farmer.percent !== null && <p className="mt-1 text-lg">{kacchi.tested(farmer.percent)}</p>}
+        <div className="mt-5 rounded border-l-4 border-straw bg-straw/20 p-4">
+          <h1 className="text-2xl font-bold">{text.kacchi.title}</h1>
+          {farmer.percent !== null && <p className="mt-1 text-lg">{text.kacchi.tested(farmer.percent)}</p>}
         </div>
       )}
       <p role="status" className="mt-1 text-center text-lg">
