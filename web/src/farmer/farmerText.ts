@@ -9,6 +9,9 @@ type Text = {
   date: string
   balerComes: string
   truckComes: string
+  held: string
+  moved: string
+  stamp: string
   earlyNo: string
   reasons: Record<EarlyNo, string>
   alternative: string
@@ -28,6 +31,9 @@ export const FARMER_TEXT: Record<Language, Text> = {
     date: 'आपका खेत इस तारीख तक खाली हो जाएगा।',
     balerComes: 'बेलर आएगा',
     truckComes: 'ट्रक आएगा',
+    held: 'आपकी तारीख वही है।',
+    moved: 'आपकी तारीख बदल गई है।',
+    stamp: 'पक्की तारीख',
     earlyNo: 'हम इस बार समय पर पराली नहीं उठा सकते।',
     reasons: {
       NO_BALER: 'आपकी बुवाई की तारीख से पहले कोई बेलर खाली नहीं है।',
@@ -50,6 +56,9 @@ export const FARMER_TEXT: Record<Language, Text> = {
     date: 'Your field will be empty by this date.',
     balerComes: 'Baler comes',
     truckComes: 'Truck comes',
+    held: 'Your date did not change.',
+    moved: 'Your date changed.',
+    stamp: 'Date holds',
     earlyNo: 'We cannot remove the straw in time this season.',
     reasons: {
       NO_BALER: 'No baler is free before your sowing date.',

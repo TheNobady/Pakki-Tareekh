@@ -64,3 +64,9 @@ test('a farmer with an early no sees the reason and what to do, but no date', ()
   expect(html).toContain('सुपर सीडर')
   expect(html).not.toContain('बेलर आएगा')
 })
+
+test('after a repair, the farmer reads whether the date changed', () => {
+  expect(openFarmer({ ...farmer, status: 'HELD' })).toContain('आपकी तारीख वही है।')
+  expect(openFarmer({ ...farmer, status: 'MOVED' })).toContain('आपकी तारीख बदल गई है।')
+  expect(openFarmer(farmer)).not.toContain('आपकी तारीख वही है।')
+})

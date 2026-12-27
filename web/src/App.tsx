@@ -1,3 +1,4 @@
+import { MotionConfig } from 'motion/react'
 import { Link, Route, Routes } from 'react-router'
 import { BoardPage } from './pages/BoardPage'
 import { FarmerPage } from './pages/FarmerPage'
@@ -7,25 +8,28 @@ import { mainButton } from './ui/buttonStyle'
 import { Layout } from './ui/Layout'
 import { Message } from './ui/Message'
 
+/** With reduced motion on, MotionConfig makes things fade in place instead of moving. */
 export function App() {
   return (
-    <Layout>
-      <Routes>
-        <Route path="/" element={<StartPage />} />
-        <Route path="/season/:id" element={<BoardPage />} />
-        <Route path="/season/:id/race" element={<RacePage />} />
-        <Route path="/f/:token" element={<FarmerPage />} />
-        <Route
-          path="*"
-          element={
-            <Message title="This page does not exist">
-              <Link to="/" className={mainButton}>
-                Go to the start page
-              </Link>
-            </Message>
-          }
-        />
-      </Routes>
-    </Layout>
+    <MotionConfig reducedMotion="user">
+      <Layout>
+        <Routes>
+          <Route path="/" element={<StartPage />} />
+          <Route path="/season/:id" element={<BoardPage />} />
+          <Route path="/season/:id/race" element={<RacePage />} />
+          <Route path="/f/:token" element={<FarmerPage />} />
+          <Route
+            path="*"
+            element={
+              <Message title="This page does not exist">
+                <Link to="/" className={mainButton}>
+                  Go to the start page
+                </Link>
+              </Message>
+            }
+          />
+        </Routes>
+      </Layout>
+    </MotionConfig>
   )
 }

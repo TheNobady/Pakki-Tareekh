@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Tractor, Truck } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import { ApiError, getFarmer } from '../api/client'
@@ -8,6 +9,7 @@ import { longDate } from '../dates'
 import { FARMER_TEXT, type Language } from '../farmer/farmerText'
 import { mainButton } from '../ui/buttonStyle'
 import { CalendarPage } from '../ui/CalendarPage'
+import { Stamp } from '../ui/Stamp'
 
 const LANGUAGES: { language: Language; name: string }[] = [
   { language: 'hi', name: 'हिन्दी' },
@@ -94,10 +96,30 @@ function FarmerDate({ farmer, language }: { farmer: Farmer; language: Language }
   return (
     <>
       {lot}
-      <div className="mt-3 flex justify-center">
-        <CalendarPage day={farmer.clearByDay} locale={text.locale} />
+      <div className="relative mt-3 flex justify-center">
+        {/* When the date moves, the old page tears off from one corner and falls. The new one is below it. */}
+        <AnimatePresence initial={false} mode="popLayout">
+          <motion.div
+            key={farmer.clearByDay}
+            style={{ transformOrigin: 'top left' }}
+            exit={{ rotate: 35, y: 500, opacity: 0, zIndex: 1 }}
+            transition={{ duration: 0.9, ease: 'easeIn' }}
+            className="flex w-full justify-center"
+          >
+            <CalendarPage day={farmer.clearByDay} locale={text.locale} />
+          </motion.div>
+        </AnimatePresence>
+        {farmer.status === 'HELD' && (
+          <div className="absolute top-18 right-0">
+            <Stamp text={text.stamp} large />
+          </div>
+        )}
       </div>
       <h1 className="mt-5 text-center text-2xl font-bold text-night">{text.date}</h1>
+      <p role="status" className="mt-1 text-center text-lg">
+        {farmer.status === 'HELD' && text.held}
+        {farmer.status === 'MOVED' && text.moved}
+      </p>
       <ol className="mt-6 divide-y divide-ink/15 border-y border-ink/15">
         {steps.map(
           ({ name, day, icon: Icon }) =>
