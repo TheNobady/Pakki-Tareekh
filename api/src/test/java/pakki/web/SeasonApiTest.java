@@ -128,6 +128,7 @@ class SeasonApiTest {
                 .andExpect(jsonPath("$.state").value("ISSUED"))
                 .andExpect(jsonPath("$.plans[*].kind").value(contains("PHONE", "URGENT", "OURS", "REPAIR")))
                 .andExpect(jsonPath("$.stops[0].balerId").value("B1"))
+                .andExpect(jsonPath("$.todayPlan.kind").value("PHONE"))
                 .andExpect(jsonPath("$.dates[0].oldClearByDay").isNumber())
                 .andReturn().getResponse().getContentAsString();
 

@@ -23,6 +23,7 @@ public final class ManualPlanner {
                     .thenComparing(Lot::id);
 
     private final MockData data;
+    private final List<Stop> stops;
     private final Comparator<Lot> packOrder;
     private final Comparator<Lot> liftOrder;
 
@@ -36,8 +37,9 @@ public final class ManualPlanner {
     private final Map<String, Lot> balerIsAt = new HashMap<>();
     private final Map<String, Integer> buyerTotal = new HashMap<>();
 
-    private ManualPlanner(MockData data, PlanKind kind) {
+    private ManualPlanner(MockData data, List<Stop> stops, PlanKind kind) {
         this.data = data;
+        this.stops = stops;
         if (kind == PlanKind.PHONE) {
             packOrder = Comparator.comparingInt(Lot::callRank);
             liftOrder = Comparator.<Lot>comparingInt(lot -> baleDayOf.get(lot.id())).thenComparing(packOrder);
@@ -49,12 +51,20 @@ public final class ManualPlanner {
 
     /** First call, first machine. */
     public static Plan phone(MockData data) {
-        return new ManualPlanner(data, PlanKind.PHONE).plan(PlanKind.PHONE);
+        return phone(data, List.of());
+    }
+
+    /**
+     * The same, when balers break. It never looks ahead, so the days before a stop come out the same,
+     * and after it the caller just sends whichever baler still works.
+     */
+    public static Plan phone(MockData data, List<Stop> stops) {
+        return new ManualPlanner(data, stops, PlanKind.PHONE).plan(PlanKind.PHONE);
     }
 
     /** Nearest sow-by day, first machine. */
     public static Plan urgent(MockData data) {
-        return new ManualPlanner(data, PlanKind.URGENT).plan(PlanKind.URGENT);
+        return new ManualPlanner(data, List.of(), PlanKind.URGENT).plan(PlanKind.URGENT);
     }
 
     private Plan plan(PlanKind kind) {
@@ -73,6 +83,7 @@ public final class ManualPlanner {
                 .toList();
         for (Lot lot : waiting) {
             Optional<Baler> nearest = data.balers().stream()
+                    .filter(baler -> stops.stream().noneMatch(stop -> stop.covers(baler.id(), day)))
                     .filter(baler -> packedToday.getOrDefault(baler.id(), 0) + lot.tonnes()
                             <= Limits.BALER_TONNES_PER_DAY)
                     .min(Comparator.comparingDouble(baler -> kmTo(lot, baler)));

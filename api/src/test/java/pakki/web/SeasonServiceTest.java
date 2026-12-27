@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -45,6 +47,18 @@ class SeasonServiceTest {
 
         assertThat(error.code).isEqualTo("PLAN_FAILED");
         assertThat(seasons.get(season.id())).isEqualTo(season);
+    }
+
+    @Test
+    void theNextSeasonReusesThePlans() {
+        when(solver.plan(any(), any(), any())).thenAnswer(call -> call.getArgument(2));
+        List<Plan> first = seasons.makePlans(seasons.create(Level.FEW).id()).plans();
+        List<Plan> second = seasons.makePlans(seasons.create(Level.FEW).id()).plans();
+
+        assertThat(second).isEqualTo(first);
+        verify(solver, times(1)).plan(any(), any(), any());
+        seasons.makePlans(seasons.create(Level.TIGHT).id());
+        verify(solver, times(2)).plan(any(), any(), any());
     }
 
     @Test

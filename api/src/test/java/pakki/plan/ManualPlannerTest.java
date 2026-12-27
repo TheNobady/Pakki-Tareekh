@@ -28,6 +28,25 @@ class ManualPlannerTest {
     }
 
     @Test
+    void aStopChangesNothingBeforeItAndKeepsEveryLimit() {
+        List<Stop> stops = List.of(new Stop("B1", 5, 4), new Stop("B2", 7, 2));
+        for (Level level : Level.values()) {
+            for (long seed = 1; seed <= 10; seed++) {
+                MockData data = MockDataGenerator.generate(seed, level);
+                List<LotPlan> normal = ManualPlanner.phone(data).lots();
+                Plan stopped = ManualPlanner.phone(data, stops);
+
+                assertThat(PlanChecker.check(data, stops, stopped)).isEmpty();
+                for (int i = 0; i < normal.size(); i++) {
+                    if (normal.get(i).liftDay() != null && normal.get(i).liftDay() < 5) {
+                        assertThat(stopped.lots().get(i)).isEqualTo(normal.get(i));
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     void onlyTheOrderDiffers() {
         // One baler can pack only one of these 40 t lots a day.
         // L01 called first, but L02 must be cleared by day 0.

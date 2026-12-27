@@ -3,6 +3,7 @@ package pakki.web;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
@@ -41,6 +42,8 @@ public class SeasonService {
     private final long waitSeconds;
     /** The server is small, so only one solve runs at a time. Fair means first come, first served. */
     private final Semaphore solverTurn = new Semaphore(1, true);
+    /** Every season of a level has the same mock data, so its plans are solved once and then reused. */
+    private final Map<Level, List<Plan>> plansOf = new ConcurrentHashMap<>();
 
     @Autowired
     public SeasonService(SeasonStore store, SolverPlanner solverPlanner) {
@@ -65,23 +68,33 @@ public class SeasonService {
     }
 
     public Season makePlans(UUID id) {
-        requireDraft(get(id));
+        Season draft = get(id);
+        requireDraft(draft);
+        MockData data = draft.data();
+        List<Plan> known = plansOf.get(data.level());
+        if (known != null) {
+            return savePlans(id, known);
+        }
         return whenSolverIsFree(() -> {
-            // Read it again: another request may have planned it while this one waited.
-            Season season = get(id);
-            requireDraft(season);
-
-            MockData data = season.data();
             Plan phone = ManualPlanner.phone(data);
             Plan urgent = ManualPlanner.urgent(data);
             Plan ours = solverPlanner.plan(data, phone, urgent);
 
             List<Plan> plans = List.of(phone, urgent, ours);
             plans.forEach(plan -> requireGood(data, List.of(), plan));
-            Season planned = new Season(id, SeasonState.PLANNED, data, plans, List.of(), List.of());
-            store.save(planned);
+            Season planned = savePlans(id, plans);
+            plansOf.put(data.level(), plans);
             return planned;
         });
+    }
+
+    /** Reads the season again, because another request may have planned it in the meantime. */
+    private synchronized Season savePlans(UUID id, List<Plan> plans) {
+        Season season = get(id);
+        requireDraft(season);
+        Season planned = new Season(id, SeasonState.PLANNED, season.data(), plans, List.of(), List.of());
+        store.save(planned);
+        return planned;
     }
 
     /** Synchronized, so a double click can't give a farmer two different links. */
@@ -117,6 +130,7 @@ public class SeasonService {
                     .orElseThrow(() -> ApiException.planFailed(
                             "We found no new plan in time, so the old plan stays. Try again."));
             requireGood(data, stops, repaired);
+            requireGood(data, stops, ManualPlanner.phone(data, stops));
 
             // The first three plans stay, so they can still be compared.
             List<Plan> plans = Stream.concat(season.plans().stream().limit(3), Stream.of(repaired)).toList();

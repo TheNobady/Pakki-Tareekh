@@ -251,6 +251,11 @@ final class SeasonModel {
         return lotPlans;
     }
 
+    /** How many yes/no questions the solver must answer. */
+    int decisions() {
+        return collected.size() + packs.size() + lifts.size();
+    }
+
     private int firstDay(Lot lot) {
         return Math.max(lot.readyDay(), past.fromDay());
     }

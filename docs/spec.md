@@ -99,7 +99,7 @@ Goals, solved one after the other. After each one, add its result as a limit and
 Settings:
 
 - `num_workers = 2`, `random_seed = 1`.
-- `SOLVER_SECONDS` is the total for one solve. The default is 8. Goals 1 and 2 get a quarter each and goal 3 gets half. In a repair, the last goal gets two fifths and the others a fifth each.
+- `SOLVER_SECONDS` is the total for one solve. The default is 8. Goals 1 and 2 get a quarter each and goal 3 gets half. In a repair, keeping the dates may use half of the time, and the goals after it share what is left. If the solver finds no answer for the dates, the repair fails and the old plan stays.
 - Accept `OPTIMAL` or `FEASIBLE`. Set `provenBest` only if goal 1 is `OPTIMAL`.
 - If a manual plan leaves less straw than the solver result, use that manual plan and log a warning.
 - Call `Loader.loadNativeLibraries()` once, at startup.

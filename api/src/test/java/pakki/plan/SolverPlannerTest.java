@@ -3,6 +3,7 @@ package pakki.plan;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.google.ortools.Loader;
+import java.util.Comparator;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -43,6 +44,14 @@ class SolverPlannerTest {
         assertThat(PlanChecker.check(data, List.of(), ours)).isEmpty();
         assertThat(ours.strawLeftTonnes()).isLessThanOrEqualTo(phone.strawLeftTonnes());
         assertThat(ours.strawLeftTonnes()).isLessThanOrEqualTo(urgent.strawLeftTonnes());
+
+        // Each answer the solver reports is better than the one before it.
+        assertThat(ours.search().goals()).hasSize(3).allSatisfy(goal ->
+                assertThat(goal.found()).isNotEmpty().isSortedAccordingTo(
+                        Comparator.comparingDouble(SolverSearch.Found::value).reversed()));
+        // A later goal may still find a little more straw, but never less.
+        assertThat(ours.search().goals().get(0).found().getLast().value())
+                .isGreaterThanOrEqualTo(ours.strawLeftTonnes());
     }
 
     @Test

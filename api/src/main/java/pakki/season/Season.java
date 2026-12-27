@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import java.util.UUID;
 import pakki.plan.BadDays;
+import pakki.plan.ManualPlanner;
 import pakki.plan.Plan;
 import pakki.plan.Stop;
 import pakki.promise.LotDate;
@@ -21,6 +22,12 @@ public record Season(
     @JsonProperty
     public BadDays badDays() {
         return BadDays.DEFAULT;
+    }
+
+    /** How the season goes today: first call first, with the same broken balers. Null before there is a plan. */
+    @JsonProperty
+    public Plan todayPlan() {
+        return plans.isEmpty() ? null : ManualPlanner.phone(data, stops);
     }
 
     /** The plan that the machines follow now: the repaired one if there is one, otherwise ours. */
