@@ -1,11 +1,11 @@
 import { giveDates } from '../api/client'
-import type { Season } from '../api/types'
+import type { DateStatus, Season } from '../api/types'
 import { mainButton } from '../ui/buttonStyle'
 import { useSeasonAction } from './useSeasonAction'
 
 type Props = { season: Season; onSelectLot: (lotId: string | null) => void }
 
-/** The button that gives the dates. After that, how many farmers got one. */
+/** The button that gives the dates. After that, how many farmers got one, and how many dates hold after a stop. */
 export function GiveDates({ season, onSelectLot }: Props) {
   const give = useSeasonAction(
     season.id,
@@ -14,6 +14,27 @@ export function GiveDates({ season, onSelectLot }: Props) {
     (issued) => onSelectLot(issued.dates.find((date) => date.status === 'PROMISED')?.lotId ?? null),
   )
 
+  if (season.stops.length > 0) {
+    const count = (status: DateStatus) => season.dates.filter((date) => date.status === status).length
+    const before = season.dates.filter((date) => date.oldClearByDay !== null).length
+    const lost = season.dates.filter((date) => date.oldClearByDay !== null && date.status === 'REFUSED').length
+    return (
+      <div role="status">
+        <p className="text-3xl font-bold text-night">
+          {count('HELD')} of {before} dates hold
+        </p>
+        <p>
+          <b>{count('MOVED')}</b> moved to a later date. <b>{lost}</b> lost their date.
+          {count('PROMISED') > 0 && (
+            <>
+              {' '}
+              <b>{count('PROMISED')}</b> got a date for the first time.
+            </>
+          )}
+        </p>
+      </div>
+    )
+  }
   if (season.state === 'ISSUED') {
     const withDate = season.dates.filter((date) => date.clearByDay !== null).length
     return (

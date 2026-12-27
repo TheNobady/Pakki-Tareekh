@@ -2,7 +2,7 @@
 
 export type Level = 'FEW' | 'ENOUGH'
 export type SeasonState = 'DRAFT' | 'PLANNED' | 'ISSUED'
-export type PlanKind = 'PHONE' | 'URGENT' | 'OURS'
+export type PlanKind = 'PHONE' | 'URGENT' | 'OURS' | 'REPAIR'
 
 export type Village = { name: string; x: number; y: number }
 
@@ -47,7 +47,9 @@ export type Plan = {
   provenBest: boolean
 }
 
-export type DateStatus = 'PROMISED' | 'REFUSED'
+export type Stop = { balerId: string; fromDay: number; days: number }
+
+export type DateStatus = 'PROMISED' | 'HELD' | 'MOVED' | 'REFUSED'
 export type EarlyNo = 'NO_BALER' | 'NO_TRUCK' | 'BUYER_FULL' | 'NO_TIME'
 
 export type LotDate = {
@@ -56,6 +58,8 @@ export type LotDate = {
   status: DateStatus
   clearByDay: number | null
   earlyNo: EarlyNo | null
+  /** The date before the last repair. */
+  oldClearByDay: number | null
 }
 
 export type Farmer = {
@@ -69,4 +73,11 @@ export type Farmer = {
   earlyNo: EarlyNo | null
 }
 
-export type Season = { id: string; state: SeasonState; data: MockData; plans: Plan[]; dates: LotDate[] }
+export type Season = {
+  id: string
+  state: SeasonState
+  data: MockData
+  plans: Plan[]
+  dates: LotDate[]
+  stops: Stop[]
+}

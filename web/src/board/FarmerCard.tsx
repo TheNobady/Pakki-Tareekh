@@ -2,6 +2,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import type { Lot, LotDate } from '../api/types'
 import { longDate } from '../dates'
 import { FARMER_TEXT } from '../farmer/farmerText'
+import { changeText } from './lotText'
 
 /** What one farmer was told, and the way to open that farmer's page on a phone. */
 export function FarmerCard({ lot, date }: { lot: Lot; date: LotDate }) {
@@ -20,6 +21,7 @@ export function FarmerCard({ lot, date }: { lot: Lot; date: LotDate }) {
           <b>Early no.</b> {date.earlyNo && FARMER_TEXT.en.reasons[date.earlyNo]}
         </p>
       )}
+      {changeText(date) && <p>{changeText(date)}.</p>}
       {/* The QR code needs the full address. A phone only knows what it scans. */}
       <QRCodeSVG
         value={window.location.origin + path}

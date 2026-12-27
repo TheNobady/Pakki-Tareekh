@@ -1,7 +1,7 @@
-import type { MockData, Plan } from '../api/types'
+import type { LotDate, MockData, Plan } from '../api/types'
 import { LotMark } from '../map/LotMark'
 import { LOT_STATES, type LotState } from '../map/lotState'
-import { windowText, workText } from './lotText'
+import { changeText, windowText, workText } from './lotText'
 import { tonnes } from './planText'
 
 type Props = {
@@ -10,22 +10,24 @@ type Props = {
   states: LotState[]
   selectedLot: string | null
   onSelect: (lotId: string | null) => void
-  hasDates: boolean
+  dates: LotDate[]
 }
 
 /** The same facts as the map, in words. Choosing a lot marks it on the map. */
-export function LotList({ data, plan, states, selectedLot, onSelect, hasDates }: Props) {
+export function LotList({ data, plan, states, selectedLot, onSelect, dates }: Props) {
   return (
     <div>
       <h2 className="font-bold">Straw lots</h2>
       <p className="text-sm">
-        {hasDates ? "Choose a lot to see its farmer's date and QR code." : 'Choose a lot to find it on the map.'}
+        {dates.length > 0 ? "Choose a lot to see its farmer's date and QR code." : 'Choose a lot to find it on the map.'}
       </p>
       {/* On a wide screen the list scrolls on its own, so the map stays in view. */}
       <ul className="mt-2 divide-y divide-ink/15 rounded border border-ink/30 lg:max-h-96 lg:overflow-y-auto">
         {data.lots.map((lot, index) => {
           const lotPlan = plan?.lots.find((each) => each.lotId === lot.id)
           const selected = lot.id === selectedLot
+          const date = dates.find((each) => each.lotId === lot.id)
+          const change = date && changeText(date)
           return (
             <li key={lot.id}>
               <button
@@ -47,6 +49,7 @@ export function LotList({ data, plan, states, selectedLot, onSelect, hasDates }:
                     {LOT_STATES.find((each) => each.state === states[index])!.name}. {windowText(lot)}
                   </span>
                   {lotPlan && <span className="block">{workText(lotPlan, data.buyers)}</span>}
+                  {change && <span className="block font-bold">{change}</span>}
                 </span>
               </button>
             </li>

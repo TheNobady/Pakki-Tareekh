@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import type { Buyer } from '../api/types'
-import { windowText, workText } from './lotText'
+import type { Buyer, LotDate } from '../api/types'
+import { changeText, windowText, workText } from './lotText'
 
 const buyers: Buyer[] = [{ id: 'PAPER', name: 'Paper mill', x: 0, y: 0, dailyTonnes: 45, totalTonnes: 400 }]
 
@@ -22,4 +22,13 @@ test('says when a packed lot gets no truck', () => {
 test('says when a lot is not collected', () => {
   const plan = { lotId: 'L01', balerId: null, baleDay: null, buyerId: null, liftDay: null }
   expect(workText(plan, buyers)).toBe('Not collected in this plan')
+})
+
+test('says what a repair did to a date', () => {
+  const date: LotDate = { lotId: 'L01', token: 't', status: 'HELD', clearByDay: 9, earlyNo: null, oldClearByDay: 9 }
+  expect(changeText(date)).toBe('Date holds')
+  expect(changeText({ ...date, status: 'MOVED', clearByDay: 11 })).toBe('Date moved from 29 Oct to 31 Oct')
+  expect(changeText({ ...date, status: 'REFUSED', clearByDay: null })).toBe('Date lost, it was 29 Oct')
+  expect(changeText({ ...date, status: 'REFUSED', clearByDay: null, oldClearByDay: null })).toBe('')
+  expect(changeText({ ...date, status: 'PROMISED', oldClearByDay: null })).toBe('')
 })

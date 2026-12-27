@@ -3,13 +3,14 @@ import { Link } from 'react-router'
 import { makePlans } from '../api/client'
 import type { PlanKind, Season } from '../api/types'
 import { mainButton, secondButton } from '../ui/buttonStyle'
+import { Working } from '../ui/Working'
 import { GiveDates } from './GiveDates'
-import { comparison, km, PLAN_NAMES, tonnes } from './planText'
+import { comparison, km, PLAN_NAMES, repairCost, tonnes } from './planText'
 import { useSeasonAction } from './useSeasonAction'
 
 type Props = {
   season: Season
-  selected: PlanKind
+  selected: PlanKind | undefined
   onSelect: (kind: PlanKind) => void
   onSelectLot: (lotId: string | null) => void
   /** The chosen farmer's card. It sits high, so the QR code is in view on a laptop. */
@@ -30,12 +31,9 @@ function MakePlan({ seasonId }: { seasonId: string }) {
       </button>
       <div role="status">
         {make.isPending && (
-          <>
-            <p className="mt-3">Making the plan. This takes a few seconds.</p>
-            <div className="mt-2 h-1.5 overflow-hidden rounded bg-mist" aria-hidden="true">
-              <div className="h-full w-1/3 animate-working rounded bg-leaf motion-reduce:w-full motion-reduce:animate-none" />
-            </div>
-          </>
+          <div className="mt-3">
+            <Working text="Making the plan. This takes a few seconds." />
+          </div>
         )}
       </div>
       {make.isError && (
@@ -93,6 +91,7 @@ function Results({ season, selected, onSelect, onSelectLot, children }: Props) {
         </div>
       </fieldset>
 
+      {plan.kind === 'REPAIR' && <p className="mt-4">{repairCost(season.plans)}</p>}
       {plan.kind === 'OURS' && (
         <div className="mt-4 space-y-2">
           <p>{comparison(season.plans)}</p>

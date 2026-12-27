@@ -7,6 +7,8 @@ import { PlanPanel } from '../board/PlanPanel'
 import { lotStates } from '../map/lotState'
 import { MapLegend } from '../map/MapLegend'
 import { SeasonMap } from '../map/SeasonMap'
+import { StopBaler } from '../board/StopBaler'
+import { isStopped } from '../board/stops'
 import { SeasonLoader } from '../ui/SeasonLoader'
 
 export function BoardPage() {
@@ -14,13 +16,19 @@ export function BoardPage() {
 }
 
 function Board({ season }: { season: Season }) {
-  const [selected, setSelected] = useState<PlanKind>('OURS')
+  const [chosenPlan, setChosenPlan] = useState<PlanKind | null>(null)
+  const [balerId, setBalerId] = useState<string | null>(null)
   const [day, setDay] = useState(0)
   const [selectedLot, setSelectedLot] = useState<string | null>(null)
   // Before there is a plan, the map shows what happens if no machine comes.
-  const plan = season.plans.find((each) => each.kind === selected)
+  // Without a choice, it shows the newest plan: ours, or the repaired one after a stop.
+  const plan = season.plans.find((each) => each.kind === chosenPlan) ?? season.plans.at(-1)
   const { lots, balers, trucks, buyers } = season.data
   const states = lotStates(lots, plan, day)
+  const canStop = season.state === 'ISSUED'
+  const chooseBaler = (id: string) => {
+    if (!season.stops.some((stop) => stop.balerId === id)) setBalerId(id)
+  }
   const farmerLot = lots.find((lot) => lot.id === selectedLot)
   const farmerDate = season.dates.find((date) => date.lotId === selectedLot)
   const tonnes = lots.reduce((sum, lot) => sum + lot.tonnes, 0)
@@ -34,14 +42,29 @@ function Board({ season }: { season: Season }) {
   return (
     <main className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[1fr_22rem]">
       <div className="space-y-4">
-        <SeasonMap data={season.data} states={states} selectedLot={selectedLot} />
+        <SeasonMap
+          data={season.data}
+          states={states}
+          selectedLot={selectedLot}
+          stoppedBalers={balers.filter(({ id }) => isStopped(season.stops, id, day)).map(({ id }) => id)}
+          onChooseBaler={canStop ? chooseBaler : undefined}
+        />
+        {canStop && (
+          <StopBaler
+            season={season}
+            day={day}
+            balerId={balerId}
+            onChoose={setBalerId}
+            onRepaired={() => setChosenPlan(null)}
+          />
+        )}
         <DayStrip day={day} onChange={setDay} />
         <MapLegend states={states} />
       </div>
       <section>
         <h1 className="text-2xl font-bold text-night">Mock season</h1>
         <div className="mt-4">
-          <PlanPanel season={season} selected={selected} onSelect={setSelected} onSelectLot={setSelectedLot}>
+          <PlanPanel season={season} selected={plan?.kind} onSelect={setChosenPlan} onSelectLot={setSelectedLot}>
             {farmerLot && farmerDate && <FarmerCard lot={farmerLot} date={farmerDate} />}
           </PlanPanel>
         </div>
@@ -52,7 +75,7 @@ function Board({ season }: { season: Season }) {
             states={states}
             selectedLot={selectedLot}
             onSelect={setSelectedLot}
-            hasDates={season.dates.length > 0}
+            dates={season.dates}
           />
         </div>
         <dl className="mt-6 divide-y divide-ink/15">

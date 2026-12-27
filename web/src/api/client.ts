@@ -1,4 +1,4 @@
-import type { Farmer, Level, Season } from './types'
+import type { Farmer, Level, Season, Stop } from './types'
 
 /** An error with a message that can go on the screen. */
 export class ApiError extends Error {
@@ -11,11 +11,7 @@ export class ApiError extends Error {
 }
 
 export function createSeason(level: Level): Promise<Season> {
-  return request('/api/seasons', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ level }),
-  })
+  return post('/api/seasons', { level })
 }
 
 export function getSeason(id: string): Promise<Season> {
@@ -23,15 +19,27 @@ export function getSeason(id: string): Promise<Season> {
 }
 
 export function makePlans(id: string): Promise<Season> {
-  return request(`/api/seasons/${encodeURIComponent(id)}/plans`, { method: 'POST' })
+  return post(`/api/seasons/${encodeURIComponent(id)}/plans`)
 }
 
 export function giveDates(id: string): Promise<Season> {
-  return request(`/api/seasons/${encodeURIComponent(id)}/dates`, { method: 'POST' })
+  return post(`/api/seasons/${encodeURIComponent(id)}/dates`)
+}
+
+export function stopBaler(id: string, stop: Stop): Promise<Season> {
+  return post(`/api/seasons/${encodeURIComponent(id)}/stops`, stop)
 }
 
 export function getFarmer(token: string): Promise<Farmer> {
   return request(`/api/farmer/${encodeURIComponent(token)}`)
+}
+
+function post<T>(path: string, body?: object): Promise<T> {
+  return request(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: body && JSON.stringify(body),
+  })
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

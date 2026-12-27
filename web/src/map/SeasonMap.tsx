@@ -1,4 +1,4 @@
-import { Factory, Tractor } from 'lucide-react'
+import { Factory, OctagonX, Tractor } from 'lucide-react'
 import type { MockData, Village } from '../api/types'
 import { LotMark } from './LotMark'
 import type { LotState } from './lotState'
@@ -14,6 +14,10 @@ type Props = {
   selectedLot?: string | null
   /** Where the balers are now. Without it, they are at their start points. */
   balerPlaces?: Place[]
+  /** Balers that can't work on the day of the map. */
+  stoppedBalers?: string[]
+  /** The panel has buttons for the same choice, so the map is not the only way. */
+  onChooseBaler?: (balerId: string) => void
   /** Two maps next to each other on a phone are too small for names. */
   small?: boolean
 }
@@ -22,7 +26,15 @@ type Props = {
  * Our own drawing. The villages are invented, so real map tiles would mislead.
  * states has one entry for each lot, in the same order as data.lots.
  */
-export function SeasonMap({ data, states, selectedLot, balerPlaces = data.balers, small = false }: Props) {
+export function SeasonMap({
+  data,
+  states,
+  selectedLot,
+  balerPlaces = data.balers,
+  stoppedBalers = [],
+  onChooseBaler,
+  small = false,
+}: Props) {
   const selected = data.lots.find((lot) => lot.id === selectedLot)
   const names = small ? 'max-md:hidden' : ''
   return (
@@ -55,15 +67,19 @@ export function SeasonMap({ data, states, selectedLot, balerPlaces = data.balers
         </g>
       ))}
       {data.balers.map((baler, index) => (
-        <g key={baler.id}>
+        <g
+          key={baler.id}
+          onClick={onChooseBaler && (() => onChooseBaler(baler.id))}
+          className={onChooseBaler && 'cursor-pointer'}
+        >
           <Marker
             place={balerPlaces[index]}
-            className="fill-night stroke-white"
-            icon={Tractor}
+            className={`stroke-white ${stoppedBalers.includes(baler.id) ? 'fill-ember' : 'fill-night'}`}
+            icon={stoppedBalers.includes(baler.id) ? OctagonX : Tractor}
             iconClass="text-white"
           />
           <g className={names}>
-            <Name place={balerPlaces[index]} text={baler.id} dy={29} />
+            <Name place={balerPlaces[index]} text={stoppedBalers.includes(baler.id) ? `${baler.id} stopped` : baler.id} dy={29} />
           </g>
         </g>
       ))}
