@@ -1,7 +1,5 @@
 package pakki.promise;
 
-import java.security.SecureRandom;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -12,6 +10,7 @@ import pakki.plan.Plan;
 import pakki.plan.SpareRoom;
 import pakki.plan.Stop;
 import pakki.plan.StressTest;
+import pakki.plan.Taps;
 import pakki.season.Lot;
 import pakki.season.MockData;
 
@@ -21,20 +20,18 @@ import pakki.season.MockData;
  */
 public final class Promises {
 
-    private static final SecureRandom RANDOM = new SecureRandom();
-
     private Promises() {}
 
     /** The first dates of a season. */
     public static List<LotDate> give(MockData data, Plan plan, BadDays rates) {
-        Map<String, List<Integer>> tested = StressTest.run(data, plan, List.of(), 0, rates);
+        Map<String, List<Integer>> tested = StressTest.run(data, plan, List.of(), 0, Taps.NONE, rates);
         Map<String, LotPlan> planOf = byLot(plan);
         return data.lots().stream()
                 .map(lot -> {
                     Integer liftDay = planOf.get(lot.id()).liftDay();
                     return liftDay == null
-                            ? refused(lot, newToken(), cause(data, plan, lot, List.of(), 0), null)
-                            : promised(lot, newToken(), DateStatus.PROMISED, tested.get(lot.id()), rates, null);
+                            ? refused(lot, Tokens.next(), cause(data, plan, lot, List.of(), 0), null)
+                            : promised(lot, Tokens.next(), DateStatus.PROMISED, tested.get(lot.id()), rates, null);
                 })
                 .toList();
     }
@@ -44,8 +41,9 @@ public final class Promises {
      * The new plan is tested again from the stop on, so a date that holds can still turn from pakki to kacchi.
      */
     public static List<LotDate> update(
-            MockData data, Plan repaired, List<LotDate> before, List<Stop> stops, int fromDay, BadDays rates) {
-        Map<String, List<Integer>> tested = StressTest.run(data, repaired, stops, fromDay, rates);
+            MockData data, Plan repaired, List<LotDate> before, List<Stop> stops, int fromDay,
+            Taps taps, BadDays rates) {
+        Map<String, List<Integer>> tested = StressTest.run(data, repaired, stops, fromDay, taps, rates);
         Map<String, LotPlan> planOf = byLot(repaired);
         Map<String, Lot> lots = data.lots().stream().collect(Collectors.toMap(Lot::id, Function.identity()));
         return before.stream()
@@ -109,12 +107,5 @@ public final class Promises {
             return EarlyNo.BUYER_FULL;
         }
         return EarlyNo.NO_TIME;
-    }
-
-    /** 16 random bytes, so nobody can guess another farmer's link. */
-    private static String newToken() {
-        byte[] bytes = new byte[16];
-        RANDOM.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 }

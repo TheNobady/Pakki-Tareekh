@@ -1,7 +1,5 @@
 package pakki.plan;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -43,22 +41,10 @@ final class PlanResults {
         double x = baler.x();
         double y = baler.y();
         for (int day = 0; day <= MockData.LAST_DAY; day++) {
-            List<Lot> toVisit = new ArrayList<>();
-            for (LotPlan lotPlan : lotPlans) {
-                if (baler.id().equals(lotPlan.balerId()) && lotPlan.baleDay() == day) {
-                    toVisit.add(lots.get(lotPlan.lotId()));
-                }
-            }
-            while (!toVisit.isEmpty()) {
-                double fromX = x;
-                double fromY = y;
-                Lot nearest = toVisit.stream()
-                        .min(Comparator.comparingDouble(lot -> Travel.km(fromX, fromY, lot.x(), lot.y())))
-                        .orElseThrow();
-                km += Travel.km(x, y, nearest.x(), nearest.y());
-                x = nearest.x();
-                y = nearest.y();
-                toVisit.remove(nearest);
+            for (Lot lot : WorkOrder.nearestFirst(x, y, WorkOrder.packedOn(lotPlans, lots, baler, day))) {
+                km += Travel.km(x, y, lot.x(), lot.y());
+                x = lot.x();
+                y = lot.y();
             }
         }
         return km;

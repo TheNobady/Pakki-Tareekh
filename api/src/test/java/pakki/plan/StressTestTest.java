@@ -26,7 +26,7 @@ class StressTestTest {
             for (long seed = 1; seed <= 10; seed++) {
                 MockData data = MockDataGenerator.generate(seed, level);
                 Plan plan = ManualPlanner.urgent(data);
-                Map<String, List<Integer>> days = StressTest.run(data, plan, List.of(), 0, BadDays.NONE);
+                Map<String, List<Integer>> days = StressTest.run(data, plan, List.of(), 0, Taps.NONE, BadDays.NONE);
                 for (LotPlan lot : plan.lots()) {
                     assertThat(days.get(lot.lotId()).indexOf(1))
                             .as("%s, seed %d, %s", lot.lotId(), seed, level)
@@ -40,8 +40,8 @@ class StressTestTest {
     void theSameInputGivesTheSameResult() {
         MockData data = MockDataGenerator.generate(10, Level.TIGHT);
         Plan plan = ManualPlanner.urgent(data);
-        assertThat(StressTest.run(data, plan, List.of(), 0, BadDays.DEFAULT))
-                .isEqualTo(StressTest.run(data, plan, List.of(), 0, BadDays.DEFAULT));
+        assertThat(StressTest.run(data, plan, List.of(), 0, Taps.NONE, BadDays.DEFAULT))
+                .isEqualTo(StressTest.run(data, plan, List.of(), 0, Taps.NONE, BadDays.DEFAULT));
     }
 
     @Test
@@ -112,10 +112,21 @@ class StressTestTest {
                 new LotPlan("L02", "B1", 2, "MILL", 4),
                 new LotPlan("L03", "B1", 3, "MILL", 3));
         Map<String, List<Integer>> days =
-                StressTest.run(data, plan, List.of(new Stop("B1", 3, 3)), 3, BadDays.NONE);
+                StressTest.run(data, plan, List.of(new Stop("B1", 3, 3)), 3, Taps.NONE, BadDays.NONE);
         assertClearedOnlyOn(2, 1, days.get("L01"));
         assertClearedOnlyOn(4, 1, days.get("L02"));
         assertClearedOnlyOn(6, 1, days.get("L03"));
+    }
+
+    @Test
+    void aTappedJobCanNotGoWrongAnyMore() {
+        // Both lots are always late, but the driver already packed L01 today. That uses up B1 for today.
+        MockData data = season(4, 100, lot("L01", 40, 2, 9), lot("L02", 40, 0, 9));
+        Plan plan = plan(new LotPlan("L01", "B1", 2, "MILL", 2), new LotPlan("L02", "B1", 2, "MILL", 2));
+        Map<String, List<Integer>> days =
+                StressTest.run(data, plan, List.of(), 2, Taps.NONE.withBaled("L01", 2), ALWAYS_LATE);
+        assertClearedOnlyOn(2, 100, days.get("L01"));
+        assertClearedOnlyOn(3, 100, days.get("L02"));
     }
 
     private static void assertClearedOnlyOn(int day, int seasons, List<Integer> days) {
@@ -125,7 +136,7 @@ class StressTestTest {
     }
 
     private static Map<String, List<Integer>> run(MockData data, BadDays rates, LotPlan... lots) {
-        return StressTest.run(data, plan(lots), List.of(), 0, rates);
+        return StressTest.run(data, plan(lots), List.of(), 0, Taps.NONE, rates);
     }
 
     private static Plan plan(LotPlan... lots) {

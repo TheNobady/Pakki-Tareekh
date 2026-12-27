@@ -45,7 +45,7 @@ class RepairTest {
         List<Stop> stops = List.of(new Stop("B1", fromDay, 4));
         Map<String, Integer> dates = datesOf(data, before);
 
-        Plan after = new SolverPlanner(3).repair(data, before, stops, fromDay, dates).orElseThrow();
+        Plan after = new SolverPlanner(3).repair(data, before, stops, fromDay, dates, Taps.NONE).orElseThrow();
 
         assertThat(PlanChecker.check(data, stops, after)).isEmpty();
         Map<String, LotPlan> newWork = byLot(after);
@@ -66,6 +66,30 @@ class RepairTest {
                 .filter(lot -> lot.liftDay() != null && stops.get(0).covers(lot.balerId(), lot.baleDay()))
                 .count();
         assertThat(brokenDates(dates, after)).isLessThanOrEqualTo(stoppedLots);
+    }
+
+    /** On the day of the breakdown, B1 already packed one lot and the trucks already took another. */
+    @ParameterizedTest
+    @CsvSource({"TIGHT,1", "TIGHT,2", "TIGHT,3", "TIGHT,4", "TIGHT,5", "FEW,1", "FEW,2", "FEW,3"})
+    void aTapSurvivesARepair(Level level, long seed) {
+        MockData data = MockDataGenerator.generate(seed, level);
+        Plan before = ManualPlanner.urgent(data);
+        int today = 5;
+        LotPlan packed = before.lots().stream()
+                .filter(lot -> "B1".equals(lot.balerId()) && lot.baleDay() == today).findFirst().orElseThrow();
+        LotPlan lifted = before.lots().stream()
+                .filter(lot -> lot.liftDay() != null && lot.liftDay() == today).findFirst().orElseThrow();
+        Taps taps = Taps.NONE.withBaled(packed.lotId(), today)
+                .withBaled(lifted.lotId(), lifted.baleDay()).withLifted(lifted.lotId(), today);
+        List<Stop> stops = List.of(new Stop("B1", today, 4));
+
+        Plan after = new SolverPlanner(3).repair(data, before, stops, today, datesOf(data, before), taps).orElseThrow();
+
+        // The checker allows the tapped job on the stopped day, but nothing else.
+        assertThat(PlanChecker.check(data, stops, after, taps)).isEmpty();
+        assertThat(byLot(after).get(lifted.lotId())).isEqualTo(lifted);
+        assertThat(byLot(after).get(packed.lotId()).balerId()).isEqualTo("B1");
+        assertThat(byLot(after).get(packed.lotId()).baleDay()).isEqualTo(today);
     }
 
     @Test
@@ -106,7 +130,7 @@ class RepairTest {
     }
 
     private static Plan repair(MockData data, Plan before, Stop stop, Map<String, Integer> dates) {
-        Plan after = new SolverPlanner(3).repair(data, before, List.of(stop), stop.fromDay(), dates).orElseThrow();
+        Plan after = new SolverPlanner(3).repair(data, before, List.of(stop), stop.fromDay(), dates, Taps.NONE).orElseThrow();
         assertThat(PlanChecker.check(data, List.of(stop), after)).isEmpty();
         return after;
     }

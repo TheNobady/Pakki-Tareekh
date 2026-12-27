@@ -110,6 +110,12 @@ final class SeasonModel {
                         tonnes.addTerm(pack.yes, pack.lot.tonnes());
                     }
                 }
+                for (Lot lot : data.lots()) {
+                    LotPlan done = past.work().get(lot.id());
+                    if (done != null && done.balerId().equals(baler.id()) && done.baleDay() == day) {
+                        tonnes.add(lot.tonnes()); // A tapped job already used a part of today.
+                    }
+                }
                 model.addLessOrEqual(tonnes, Limits.BALER_TONNES_PER_DAY);
             }
         }
@@ -121,11 +127,25 @@ final class SeasonModel {
             LinearExprBuilder hundredths = LinearExpr.newBuilder();
             for (Lift lift : lifts) {
                 if (lift.day == day) {
-                    hundredths.addTerm(lift.yes, (long) Math.ceil(Travel.truckHours(lift.lot, lift.buyer) * 100));
+                    hundredths.addTerm(lift.yes, hundredths(lift.lot, lift.buyer));
                 }
             }
-            model.addLessOrEqual(hundredths, data.trucks() * Limits.HOURS_PER_TRUCK_PER_DAY * 100L);
+            long available = data.trucks() * Limits.HOURS_PER_TRUCK_PER_DAY * 100L;
+            long used = 0;
+            for (Lot lot : data.lots()) {
+                for (Buyer buyer : data.buyers()) {
+                    if (past.wasLifted(lot.id(), buyer.id(), day)) {
+                        used += hundredths(lot, buyer);
+                    }
+                }
+            }
+            // Finished work did fit, even if rounding up makes it look a little too much.
+            model.addLessOrEqual(hundredths, Math.max(0, available - used));
         }
+    }
+
+    private static long hundredths(Lot lot, Buyer buyer) {
+        return (long) Math.ceil(Travel.truckHours(lot, buyer) * 100);
     }
 
     /** L5 and L6 */
@@ -143,6 +163,11 @@ final class SeasonModel {
                     if (lift.buyer == buyer && lift.day == day) {
                         daily.addTerm(lift.yes, lift.lot.tonnes());
                         total.addTerm(lift.yes, lift.lot.tonnes());
+                    }
+                }
+                for (Lot lot : data.lots()) {
+                    if (past.wasLifted(lot.id(), buyer.id(), day)) {
+                        daily.add(lot.tonnes());
                     }
                 }
                 model.addLessOrEqual(daily, buyer.dailyTonnes());

@@ -53,7 +53,7 @@ public class SolverPlanner {
         Answer firm = solve(season, season.thinMargins(), 1, solverSeconds / 2);
 
         List<LotPlan> lots = firm.found() ? firm.lots() : trucks.found() ? trucks.lots() : straw.lots();
-        lots = BalerRoutes.shorten(data, List.of(), 0, lots, ROUTE_SECONDS);
+        lots = BalerRoutes.shorten(data, List.of(), Past.NONE, lots, ROUTE_SECONDS);
         SolverSearch search = new SolverSearch(season.decisions(), List.of(
                 straw.goal(GoalKind.STRAW_LEFT, 1),
                 trucks.goal(GoalKind.TRUCK_KM, 1000), // The solver counts metres.
@@ -64,15 +64,17 @@ public class SolverPlanner {
 
     /**
      * Plans again from a day on: fewest broken dates, then least straw left, then least truck distance,
-     * then the most spare days, then shorter baler routes. Work before that day stays as it was.
+     * then the most spare days, then shorter baler routes. Work before that day stays as it was,
+     * and so does everything the drivers tapped.
      *
      * @param dates the clear-by day of each lot that has a date
      * @return empty if the solver found no plan in time
      */
     public Optional<Plan> repair(
-            MockData data, Plan current, List<Stop> stops, int fromDay, Map<String, Integer> dates) {
-        SeasonModel season = new SeasonModel(data, stops, Past.before(fromDay, current.lots()));
-        season.hint(withoutStoppedWork(current.lots(), stops, fromDay));
+            MockData data, Plan current, List<Stop> stops, int fromDay, Map<String, Integer> dates, Taps taps) {
+        Past past = Past.before(fromDay, current.lots(), taps);
+        SeasonModel season = new SeasonModel(data, stops, past);
+        season.hint(withoutStoppedWork(current.lots(), stops, past));
 
         // The dates matter most, so they may use half of the time. What a goal does not need, the next ones get.
         double end = System.nanoTime() / 1e9 + solverSeconds;
@@ -87,7 +89,7 @@ public class SolverPlanner {
         // Each answer is at least as good as the one before it, so use the last one.
         List<List<LotPlan>> found =
                 Stream.of(kept, straw, trucks, firm).map(Answer::lots).filter(Objects::nonNull).toList();
-        List<LotPlan> lots = BalerRoutes.shorten(data, stops, fromDay, found.getLast(), ROUTE_SECONDS);
+        List<LotPlan> lots = BalerRoutes.shorten(data, stops, past, found.getLast(), ROUTE_SECONDS);
         return Optional.of(PlanResults.finish(PlanKind.REPAIR, data, lots, false));
     }
 
@@ -96,10 +98,10 @@ public class SolverPlanner {
     }
 
     /** The simplest repair: drop the lots of the stopped baler, and keep the rest. A good place to start. */
-    private static List<LotPlan> withoutStoppedWork(List<LotPlan> lots, List<Stop> stops, int fromDay) {
+    private static List<LotPlan> withoutStoppedWork(List<LotPlan> lots, List<Stop> stops, Past past) {
         return lots.stream()
                 .filter(lot -> lot.baleDay() != null)
-                .filter(lot -> lot.baleDay() < fromDay
+                .filter(lot -> past.isPacked(lot.lotId())
                         || stops.stream().noneMatch(stop -> stop.covers(lot.balerId(), lot.baleDay())))
                 .toList();
     }

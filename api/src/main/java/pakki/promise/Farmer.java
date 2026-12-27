@@ -11,4 +11,5 @@ public record Farmer(
         Integer percent,
         Integer baleDay,
         Integer liftDay,
-        EarlyNo earlyNo) {}
+        EarlyNo earlyNo,
+        int currentDay) {}

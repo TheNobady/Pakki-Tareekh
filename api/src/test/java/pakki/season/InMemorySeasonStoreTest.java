@@ -14,7 +14,7 @@ class InMemorySeasonStoreTest {
     void savingAgainReplacesTheSeason() {
         Season draft = newSeason();
         store.save(draft);
-        Season planned = new Season(draft.id(), SeasonState.PLANNED, draft.data(), List.of(), List.of(), List.of());
+        Season planned = draft.planned(List.of());
         store.save(planned);
 
         assertThat(store.find(draft.id())).contains(planned);
@@ -35,6 +35,6 @@ class InMemorySeasonStoreTest {
     }
 
     private static Season newSeason() {
-        return new Season(UUID.randomUUID(), SeasonState.DRAFT, MockDataGenerator.generate(1, Level.FEW), List.of(), List.of(), List.of());
+        return new Season(UUID.randomUUID(), MockDataGenerator.generate(1, Level.FEW));
     }
 }

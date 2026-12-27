@@ -9,6 +9,7 @@ import pakki.plan.LotPlan;
 import pakki.plan.Plan;
 import pakki.plan.PlanKind;
 import pakki.plan.Stop;
+import pakki.plan.Taps;
 import pakki.season.Baler;
 import pakki.season.Buyer;
 import pakki.season.Level;
@@ -54,14 +55,14 @@ class PromisesTest {
         // The truck now comes on day 4 at the earliest, still in time. Nobody can be late for that.
         Plan repaired = plan(new LotPlan("L01", "B1", 4, "MILL", 4));
 
-        LotDate held = Promises.update(data, repaired, before, List.of(new Stop("B1", 3, 1)), 3, SOMETIMES_LATE).get(0);
+        LotDate held = Promises.update(data, repaired, before, List.of(new Stop("B1", 3, 1)), 3, Taps.NONE, SOMETIMES_LATE).get(0);
         assertThat(held.status()).isEqualTo(DateStatus.HELD);
         assertThat(held.clearByDay()).isEqualTo(4);
         assertThat(held.pakki()).isTrue();
 
         // With a wet day in every season, day 4 is sometimes lost. The date stays, but it is kacchi if that is too often.
         BadDays wet = new BadDays(2000, 0, 1, 100, 0, 1, 0, 95);
-        LotDate shaky = Promises.update(data, repaired, before, List.of(new Stop("B1", 3, 1)), 3, wet).get(0);
+        LotDate shaky = Promises.update(data, repaired, before, List.of(new Stop("B1", 3, 1)), 3, Taps.NONE, wet).get(0);
         assertThat(shaky.status()).isEqualTo(DateStatus.HELD);
         assertThat(shaky.clearByDay()).isEqualTo(4);
         assertThat(shaky.pakki()).isFalse();
@@ -138,7 +139,7 @@ class PromisesTest {
                 new LotPlan("L03", null, null, null, null),
                 new LotPlan("L04", "B1", 5, "MILL", 5));
 
-        List<LotDate> after = Promises.update(data, repaired, before, List.of(stop), 2, BadDays.NONE);
+        List<LotDate> after = Promises.update(data, repaired, before, List.of(stop), 2, Taps.NONE, BadDays.NONE);
 
         assertThat(after).extracting(LotDate::status)
                 .containsExactly(DateStatus.HELD, DateStatus.MOVED, DateStatus.REFUSED, DateStatus.PROMISED);

@@ -52,7 +52,7 @@ class BalerRoutesTest {
         MockData data = MockDataGenerator.generate(10, Level.FEW);
         Plan before = ManualPlanner.urgent(data);
 
-        List<LotPlan> lots = BalerRoutes.shorten(data, List.of(), 0, before.lots(), 0.5);
+        List<LotPlan> lots = BalerRoutes.shorten(data, List.of(), Past.NONE, before.lots(), 0.5);
         Plan after = PlanResults.finish(PlanKind.URGENT, data, lots, false);
 
         assertThat(PlanChecker.check(data, List.of(), after)).isEmpty();
@@ -77,6 +77,6 @@ class BalerRoutesTest {
                 List.of(new Buyer("MILL", "Mill", 15, 0, 100, 1000)),
                 List.of(new Baler("B1", 0, 0), new Baler("B2", 30, 0)).subList(0, balers),
                 4);
-        return BalerRoutes.shorten(data, List.of(), 0, plan, 1);
+        return BalerRoutes.shorten(data, List.of(), Past.NONE, plan, 1);
     }
 }

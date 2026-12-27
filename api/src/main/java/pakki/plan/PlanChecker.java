@@ -29,15 +29,17 @@ public final class PlanChecker {
     private final MockData data;
     private final List<Stop> stops;
     private final Plan plan;
+    private final Taps taps;
     private final Map<String, Lot> lots;
     private final Map<String, Baler> balers;
     private final Map<String, Buyer> buyers;
     private final List<String> problems = new ArrayList<>();
 
-    private PlanChecker(MockData data, List<Stop> stops, Plan plan) {
+    private PlanChecker(MockData data, List<Stop> stops, Plan plan, Taps taps) {
         this.data = data;
         this.stops = stops;
         this.plan = plan;
+        this.taps = taps;
         this.lots = byId(data.lots(), Lot::id);
         this.balers = byId(data.balers(), Baler::id);
         this.buyers = byId(data.buyers(), Buyer::id);
@@ -45,11 +47,17 @@ public final class PlanChecker {
 
     /** Returns every problem found. An empty list means the plan is good. */
     public static List<String> check(MockData data, List<Stop> stops, Plan plan) {
-        PlanChecker checker = new PlanChecker(data, stops, plan);
+        return check(data, stops, plan, Taps.NONE);
+    }
+
+    /** The same, when drivers already tapped some jobs. The plan must agree with every tap. */
+    public static List<String> check(MockData data, List<Stop> stops, Plan plan, Taps taps) {
+        PlanChecker checker = new PlanChecker(data, stops, plan, taps);
         checker.checkEntries();
         // The other checks need complete entries with known IDs.
         if (checker.problems.isEmpty()) {
             checker.checkDays();
+            checker.checkTaps();
             checker.checkBalerTonnes();
             checker.checkTruckHours();
             checker.checkBuyers();
@@ -93,8 +101,20 @@ public final class PlanChecker {
                 boolean packedDuringStop = stop.balerId().equals(entry.balerId())
                         && entry.baleDay() >= stop.fromDay()
                         && entry.baleDay() < stop.fromDay() + stop.days();
-                require(!packedDuringStop, "L7: " + entry.balerId() + " is stopped on day " + entry.baleDay());
+                // A driver can finish a job and break down later on the same day.
+                boolean finished = entry.baleDay() != null && entry.baleDay().equals(taps.baled().get(entry.lotId()));
+                require(!packedDuringStop || finished, "L7: " + entry.balerId() + " is stopped on day " + entry.baleDay());
             }
+        }
+    }
+
+    /** What a driver tapped has happened, so no plan may say something else. */
+    private void checkTaps() {
+        for (LotPlan entry : plan.lots()) {
+            Integer baled = taps.baled().get(entry.lotId());
+            Integer lifted = taps.lifted().get(entry.lotId());
+            require(baled == null || baled.equals(entry.baleDay()), "Tap: " + entry.lotId() + " was baled on day " + baled);
+            require(lifted == null || lifted.equals(entry.liftDay()), "Tap: " + entry.lotId() + " was lifted on day " + lifted);
         }
     }
 

@@ -29,7 +29,9 @@ public final class StressTest {
     private static final double TOLERANCE = 1e-6;
 
     /** One lot of the plan. Its day is NEVER if the plan does not pack or lift it. */
-    private record Job(int index, Lot lot, String balerId, int baleDay, Buyer buyer, int liftDay, double truckHours) {}
+    private record Job(
+            int index, Lot lot, String balerId, int baleDay, Buyer buyer, int liftDay, double truckHours,
+            boolean baled, boolean lifted) {}
 
     /** What goes wrong in one test season. */
     private record Luck(Map<String, Stop> breakdowns, int wetDay, int[] daysLate, boolean[] truckMissing) {}
@@ -38,6 +40,7 @@ public final class StressTest {
     private final List<Stop> stops;
     private final int fromDay;
     private final BadDays rates;
+    private final Taps taps;
     private final Random random = new Random(SEED);
     private final List<Job> jobs;
     private final List<Job> baleOrder;
@@ -45,11 +48,12 @@ public final class StressTest {
     /** How many test seasons cleared lot i on day d. */
     private final int[][] cleared;
 
-    private StressTest(MockData data, Plan plan, List<Stop> stops, int fromDay, BadDays rates) {
+    private StressTest(MockData data, Plan plan, List<Stop> stops, int fromDay, Taps taps, BadDays rates) {
         this.data = data;
         this.stops = stops;
         this.fromDay = fromDay;
         this.rates = rates;
+        this.taps = taps;
         this.jobs = jobs(data, plan);
         // On the same day, the lot with the nearest sow-by day goes first.
         this.baleOrder = inOrder(Job::baleDay);
@@ -58,14 +62,14 @@ public final class StressTest {
     }
 
     /**
-     * Work before fromDay already happened, so nothing can go wrong with it any more.
+     * Work before fromDay and tapped work already happened, so nothing can go wrong with it any more.
      *
      * @return for each lot ID, how many test seasons cleared it on each day from 0 to 15.
      *     A season that never cleared it in time is not counted anywhere.
      */
     public static Map<String, List<Integer>> run(
-            MockData data, Plan plan, List<Stop> stops, int fromDay, BadDays rates) {
-        StressTest test = new StressTest(data, plan, stops, fromDay, rates);
+            MockData data, Plan plan, List<Stop> stops, int fromDay, Taps taps, BadDays rates) {
+        StressTest test = new StressTest(data, plan, stops, fromDay, taps, rates);
         for (int season = 0; season < rates.seasons(); season++) {
             test.play(test.drawLuck());
         }
@@ -106,8 +110,8 @@ public final class StressTest {
         boolean[] baled = new boolean[jobs.size()];
         boolean[] lifted = new boolean[jobs.size()];
         for (Job job : jobs) {
-            baled[job.index] = job.baleDay != NEVER && job.baleDay < fromDay;
-            if (job.liftDay != NEVER && job.liftDay < fromDay) {
+            baled[job.index] = job.baled;
+            if (job.lifted) {
                 lifted[job.index] = true;
                 cleared[job.index][job.liftDay]++;
             }
@@ -121,7 +125,13 @@ public final class StressTest {
     }
 
     private void bale(int day, Luck luck, boolean[] baled) {
+        // Jobs that were already done on this day used a part of it.
         Map<String, Integer> tonnesToday = new HashMap<>();
+        for (Job job : jobs) {
+            if (job.baled && job.baleDay == day) {
+                tonnesToday.merge(job.balerId, job.lot.tonnes(), Integer::sum);
+            }
+        }
         for (Job job : baleOrder) {
             if (baled[job.index] || !isOpen(job, job.baleDay, day)
                     || day < job.lot.readyDay() + luck.daysLate[job.index] || !works(job.balerId, day, luck)) {
@@ -139,6 +149,12 @@ public final class StressTest {
         int trucks = Math.max(0, data.trucks() - (luck.truckMissing[day] ? 1 : 0));
         double hoursLeft = trucks * Limits.HOURS_PER_TRUCK_PER_DAY + TOLERANCE;
         Map<String, Integer> tonnesToday = new HashMap<>();
+        for (Job job : jobs) {
+            if (job.lifted && job.liftDay == day) {
+                hoursLeft -= job.truckHours;
+                tonnesToday.merge(job.buyer.id(), job.lot.tonnes(), Integer::sum);
+            }
+        }
         for (Job job : liftOrder) {
             if (lifted[job.index] || !baled[job.index] || !isOpen(job, job.liftDay, day)) {
                 continue;
@@ -172,7 +188,7 @@ public final class StressTest {
                 .toList();
     }
 
-    private static List<Job> jobs(MockData data, Plan plan) {
+    private List<Job> jobs(MockData data, Plan plan) {
         Map<String, LotPlan> planOf = plan.lots().stream().collect(Collectors.toMap(LotPlan::lotId, Function.identity()));
         Map<String, Buyer> buyers = data.buyers().stream().collect(Collectors.toMap(Buyer::id, Function.identity()));
         Job[] jobs = new Job[data.lots().size()];
@@ -187,7 +203,9 @@ public final class StressTest {
                     work.baleDay() == null ? NEVER : work.baleDay(),
                     buyer,
                     work.liftDay() == null ? NEVER : work.liftDay(),
-                    buyer == null ? 0 : Travel.truckHours(lot, buyer));
+                    buyer == null ? 0 : Travel.truckHours(lot, buyer),
+                    taps.isBaled(work) || (work.baleDay() != null && work.baleDay() < fromDay),
+                    taps.isLifted(work) || (work.liftDay() != null && work.liftDay() < fromDay));
         }
         return List.of(jobs);
     }

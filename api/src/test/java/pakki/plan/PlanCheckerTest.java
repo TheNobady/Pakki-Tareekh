@@ -99,6 +99,17 @@ class PlanCheckerTest {
     }
 
     @Test
+    void aTappedJobMayBeOnTheStoppedDayAndMustStayInThePlan() {
+        Plan plan = plan(0, 117, L01, L02);
+        List<Stop> stops = List.of(new Stop("B1", 3, 1));
+        assertThat(PlanChecker.check(normal, stops, plan, Taps.NONE.withBaled("L02", 3))).isEmpty();
+        assertThat(PlanChecker.check(normal, List.of(), plan, Taps.NONE.withBaled("L01", 3)))
+                .hasSize(1).allMatch(problem -> problem.startsWith("Tap"));
+        assertThat(PlanChecker.check(normal, List.of(), plan, Taps.NONE.withLifted("L02", 3)))
+                .hasSize(1).allMatch(problem -> problem.startsWith("Tap"));
+    }
+
+    @Test
     void wrongResultsAreRejected() {
         assertThat(PlanChecker.check(normal, List.of(), plan(5, 117, L01, L02))).hasSize(1);
         assertThat(PlanChecker.check(normal, List.of(), plan(0, 116, L01, L02))).hasSize(1);

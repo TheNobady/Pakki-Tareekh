@@ -41,4 +41,11 @@ public class InMemorySeasonStore implements SeasonStore {
                 .filter(season -> season.dates().stream().anyMatch(date -> date.token().equals(token)))
                 .findFirst();
     }
+
+    @Override
+    public Optional<Season> findByDriverToken(String token) {
+        return seasons.values().stream()
+                .filter(season -> season.drivers().stream().anyMatch(link -> link.token().equals(token)))
+                .findFirst();
+    }
 }

@@ -1,12 +1,15 @@
 package pakki.web;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
@@ -20,9 +23,12 @@ import pakki.plan.Plan;
 import pakki.plan.PlanChecker;
 import pakki.plan.SolverPlanner;
 import pakki.plan.Stop;
+import pakki.plan.Taps;
 import pakki.promise.Farmer;
 import pakki.promise.LotDate;
 import pakki.promise.Promises;
+import pakki.promise.Tokens;
+import pakki.season.DriverLink;
 import pakki.season.Level;
 import pakki.season.Lot;
 import pakki.season.MockData;
@@ -44,6 +50,8 @@ public class SeasonService {
     private final Semaphore solverTurn = new Semaphore(1, true);
     /** Every season of a level has the same mock data, so its plans are solved once and then reused. */
     private final Map<Level, List<Plan>> plansOf = new ConcurrentHashMap<>();
+    /** Seasons that are being repaired right now. */
+    private final Set<UUID> repairing = ConcurrentHashMap.newKeySet();
 
     @Autowired
     public SeasonService(SeasonStore store, SolverPlanner solverPlanner) {
@@ -58,7 +66,7 @@ public class SeasonService {
 
     public Season create(Level level) {
         MockData data = MockDataGenerator.generate(MockDataGenerator.DEFAULT_SEED, level);
-        Season season = new Season(UUID.randomUUID(), SeasonState.DRAFT, data, List.of(), List.of(), List.of());
+        Season season = new Season(UUID.randomUUID(), data);
         store.save(season);
         return season;
     }
@@ -92,7 +100,7 @@ public class SeasonService {
     private synchronized Season savePlans(UUID id, List<Plan> plans) {
         Season season = get(id);
         requireDraft(season);
-        Season planned = new Season(id, SeasonState.PLANNED, season.data(), plans, List.of(), List.of());
+        Season planned = season.planned(plans);
         store.save(planned);
         return planned;
     }
@@ -107,7 +115,10 @@ public class SeasonService {
             throw ApiException.wrongState("The farmers already have their dates.");
         }
         List<LotDate> dates = Promises.give(season.data(), season.currentPlan(), BadDays.DEFAULT);
-        Season issued = new Season(id, SeasonState.ISSUED, season.data(), season.plans(), dates, List.of());
+        List<DriverLink> drivers = new ArrayList<>();
+        season.data().balers().forEach(baler -> drivers.add(new DriverLink(Tokens.next(), baler.id())));
+        drivers.add(new DriverLink(Tokens.next(), null)); // The trucks are planned together, so they share a page.
+        Season issued = season.issued(dates, List.copyOf(drivers));
         store.save(issued);
         return issued;
     }
@@ -116,30 +127,65 @@ public class SeasonService {
     public Season stopBaler(UUID id, Stop stop) {
         requireCanStop(get(id), stop);
         return whenSolverIsFree(() -> {
-            // Read it again: another stop may have been repaired while this one waited.
-            Season season = get(id);
-            requireCanStop(season, stop);
-
-            MockData data = season.data();
-            List<Stop> stops = Stream.concat(season.stops().stream(), Stream.of(stop)).toList();
-            Map<String, Integer> clearByDays = season.dates().stream()
-                    .filter(date -> date.clearByDay() != null)
-                    .collect(Collectors.toMap(LotDate::lotId, LotDate::clearByDay));
-            Plan repaired = solverPlanner
-                    .repair(data, season.currentPlan(), stops, stop.fromDay(), clearByDays)
-                    .orElseThrow(() -> ApiException.planFailed(
-                            "We found no new plan in time, so the old plan stays. Try again."));
-            requireGood(data, stops, repaired);
-            requireGood(data, stops, ManualPlanner.phone(data, stops));
-
-            // The first three plans stay, so they can still be compared.
-            List<Plan> plans = Stream.concat(season.plans().stream().limit(3), Stream.of(repaired)).toList();
-            List<LotDate> dates =
-                    Promises.update(data, repaired, season.dates(), stops, stop.fromDay(), BadDays.DEFAULT);
-            Season updated = new Season(id, SeasonState.ISSUED, data, plans, dates, stops);
-            store.save(updated);
-            return updated;
+            Season season = startRepair(id, stop);
+            try {
+                return repair(season, stop);
+            } finally {
+                repairing.remove(id);
+            }
         });
+    }
+
+    /** Reads the season again, because it may have changed while this stop waited. From here on it can't change. */
+    private synchronized Season startRepair(UUID id, Stop stop) {
+        Season season = get(id);
+        requireCanStop(season, stop);
+        repairing.add(id);
+        return season;
+    }
+
+    private Season repair(Season season, Stop stop) {
+        MockData data = season.data();
+        List<Stop> stops = Stream.concat(season.stops().stream(), Stream.of(stop)).toList();
+        Map<String, Integer> clearByDays = season.dates().stream()
+                .filter(date -> date.clearByDay() != null)
+                .collect(Collectors.toMap(LotDate::lotId, LotDate::clearByDay));
+        Plan repaired = solverPlanner
+                .repair(data, season.currentPlan(), stops, stop.fromDay(), clearByDays, season.taps())
+                .orElseThrow(() -> ApiException.planFailed(
+                        "We found no new plan in time, so the old plan stays. Try again."));
+        requireGood(data, stops, repaired, season.taps());
+        requireGood(data, stops, ManualPlanner.phone(data, stops));
+
+        List<LotDate> dates = Promises.update(
+                data, repaired, season.dates(), stops, stop.fromDay(), season.taps(), BadDays.DEFAULT);
+        Season updated = season.repaired(repaired, dates, stops);
+        store.save(updated);
+        return updated;
+    }
+
+    /** Moves the season on to a day. It can't go back, because the days before it are taken as done. */
+    public Season moveTo(UUID id, int day) {
+        return change(id, season -> {
+            if (day < season.currentDay()) {
+                throw ApiException.wrongState("The season is already past this day.");
+            }
+            return season.onDay(day);
+        });
+    }
+
+    /** One small change to a season with dates. While a repair runs, its facts must not change. */
+    synchronized Season change(UUID id, UnaryOperator<Season> action) {
+        Season season = get(id);
+        if (season.state() != SeasonState.ISSUED) {
+            throw ApiException.wrongState("Give the dates first.");
+        }
+        if (repairing.contains(id)) {
+            throw ApiException.busy("The plan is being repaired. Try again in a few seconds.");
+        }
+        Season changed = action.apply(season);
+        store.save(changed);
+        return changed;
     }
 
     public Farmer farmer(String token) {
@@ -166,7 +212,8 @@ public class SeasonService {
                 date.percent(),
                 served ? work.baleDay() : null,
                 work.liftDay(),
-                date.earlyNo());
+                date.earlyNo(),
+                season.currentDay());
     }
 
     private static void requireDraft(Season season) {
@@ -176,7 +223,11 @@ public class SeasonService {
     }
 
     private static void requireGood(MockData data, List<Stop> stops, Plan plan) {
-        List<String> problems = PlanChecker.check(data, stops, plan);
+        requireGood(data, stops, plan, Taps.NONE);
+    }
+
+    private static void requireGood(MockData data, List<Stop> stops, Plan plan, Taps taps) {
+        List<String> problems = PlanChecker.check(data, stops, plan, taps);
         if (!problems.isEmpty()) {
             log.error("{} plan failed the checker: {}", plan.kind(), problems);
             throw ApiException.planFailed("The plan did not pass our checks, so nothing was changed. Try again.");
@@ -192,6 +243,9 @@ public class SeasonService {
         }
         if (season.stops().stream().anyMatch(earlier -> earlier.balerId().equals(stop.balerId()))) {
             throw ApiException.wrongState("This baler was already stopped once. Choose another one.");
+        }
+        if (stop.fromDay() < season.currentDay()) {
+            throw ApiException.wrongState("This day is already over. Stop the baler from today or later.");
         }
     }
 

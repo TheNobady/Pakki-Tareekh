@@ -12,4 +12,7 @@ public interface SeasonStore {
 
     /** Finds the season that gave a farmer this token. */
     Optional<Season> findByFarmerToken(String token);
+
+    /** Finds the season that gave a driver this token. */
+    Optional<Season> findByDriverToken(String token);
 }

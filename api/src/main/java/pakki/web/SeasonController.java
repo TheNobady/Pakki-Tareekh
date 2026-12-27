@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import pakki.plan.Stop;
 import pakki.season.Level;
+import pakki.season.MockData;
 import pakki.season.Season;
 
 @RestController
@@ -20,6 +21,8 @@ public class SeasonController {
     public record NewSeason(Level level) {}
 
     public record NewStop(String balerId, Integer fromDay, Integer days) {}
+
+    public record NewDay(Integer day) {}
 
     private final SeasonService seasons;
 
@@ -59,9 +62,21 @@ public class SeasonController {
         if (request.fromDay() == null || request.fromDay() < 1 || request.fromDay() > 14) {
             throw ApiException.invalidInput("The first stopped day must be from 1 to 14.");
         }
-        if (request.days() == null || request.days() < 1 || request.days() > 7) {
+        requireStopLength(request.days());
+        return seasons.stopBaler(id, new Stop(request.balerId(), request.fromDay(), request.days()));
+    }
+
+    @PostMapping("/{id}/day")
+    public Season moveTo(@PathVariable UUID id, @RequestBody NewDay request) {
+        if (request.day() == null || request.day() < 0 || request.day() > MockData.LAST_DAY) {
+            throw ApiException.invalidInput("The day must be from 0 to 15.");
+        }
+        return seasons.moveTo(id, request.day());
+    }
+
+    static void requireStopLength(Integer days) {
+        if (days == null || days < 1 || days > 7) {
             throw ApiException.invalidInput("A stop must be 1 to 7 days long.");
         }
-        return seasons.stopBaler(id, new Stop(request.balerId(), request.fromDay(), request.days()));
     }
 }

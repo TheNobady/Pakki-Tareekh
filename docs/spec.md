@@ -132,6 +132,8 @@ Input: baler, `fromDay` (1 to 14), `days` (1 to 7). One stop per baler. A later 
 2. Lots with `baleDay < fromDay ≤ liftDay` keep their bale slot. Only the lift is planned again.
 3. Every other lot is planned again from `fromDay`, including lots that got an early no.
 4. The stopped baler has no variables on its stopped days.
+5. A job that a driver tapped is a fact, also on the stop day itself. It stays exactly as it is and uses up its part of that day's limits. The checker rejects a plan that says anything else.
+6. While a repair runs, taps and the season day can't change.
 
 Goals in order: fewest broken dates, then fewest tonnes not collected, then least truck km, then the most spare days and shorter baler routes as in section 6. A date holds if the new `liftDay` ≤ the promised clear-by day. If the repair fails, keep the old plan and show an error.
 
@@ -156,13 +158,17 @@ Tests: lots that are already done never change, `HELD` appears only when the dat
 | `POST /api/seasons/{id}/plans` | Make the three plans | 200, Season |
 | `POST /api/seasons/{id}/dates` | Give the dates | 200, Season |
 | `POST /api/seasons/{id}/stops` | Body `{"balerId","fromDay","days"}`. Stop and repair | 200, Season |
+| `POST /api/seasons/{id}/day` | Body `{"day"}`. Move the season on. It can't go back | 200, Season |
 | `GET /api/farmer/{token}` | One farmer's date | 200, Farmer |
+| `GET /api/driver/{token}` | Jobs of today and tomorrow | 200, Driver |
+| `POST /api/driver/{token}/taps` | Body `{"lotId","done"}`. Baled or Lifted; `done: false` undoes it | 200, Driver |
+| `POST /api/driver/{token}/breakdown` | Body `{"days"}`. The same stop and repair as on the board, from the season day | 200, Driver |
 
 Season states: `DRAFT` → `PLANNED` → `ISSUED`. A repair keeps the season in `ISSUED`.
 
 Errors use Spring `ProblemDetail` with an extra `code`: `INVALID_INPUT` (400), `NOT_FOUND` (404), `WRONG_STATE` (409), `BUSY` (503), `PLAN_FAILED` (500, a plan did not pass the checker).
 
-- Season IDs are random UUIDs. Farmer tokens are 16 bytes from `SecureRandom`, in URL-safe Base64.
+- Season IDs are random UUIDs. Farmer and driver tokens are 16 bytes from `SecureRandom`, in URL-safe Base64.
 - `InMemorySeasonStore` uses a `ConcurrentHashMap` and keeps the newest 500 seasons.
 - All paths outside `/api` that are not files return `index.html`, so page refresh works.
 - The TypeScript types in `web/src/api/types.ts` have the same names as the Java records.
@@ -203,6 +209,10 @@ Show a "Mock data" label on every screen.
 **Race `/season/:id/race`:** PHONE on the left, OURS on the right. One Play button. 16 days take 12 seconds. Both results count up above each map. A tab changes the left side to URGENT, so the comparison is fair. If both collect the same tonnes, say so and show the difference in travel. If ours travels more, show that too.
 
 **Farmer `/f/:token`:** one calendar page with month, day number and weekday. Below it, one sentence and two steps with dates. Hindi by default, with an English tab. It reads the API again every 3 seconds. For an early no, show the reason and the alternative instead of a date.
+
+**Driver `/d/:token`:** one phone page for both kinds of driver. Each baler has its own link and all trucks share one, because trucks are planned as one pool of hours. The board shows the links as QR codes. The page has the season day, the jobs of that day in planned order, a short list for tomorrow, and one large button per job: **Baled** or **Lifted**, with undo. Lifted has to wait until the lot is baled. A baler driver can also tap **My machine broke**, choose 1 to 7 days, and start the repair. If no repair is found, the old plan and dates stay and the page says so. It reads the API again every 3 seconds. Controls are at least 48 px high.
+
+**Season day:** the board moves it forward. Drivers and farmers read the same day. Jobs of past days count as done, even without a tap, and the board says so.
 
 **Every screen:** a loading state, an error with **Try again**, and a "This season does not exist" page with a button to open a new one. Controls are at least 44 px high.
 

@@ -19,16 +19,16 @@ final class BalerRoutes {
 
     private final MockData data;
     private final List<Stop> stops;
-    private final int fromDay;
+    private final Past past;
     private final Map<String, Lot> lots;
     private final List<LotPlan> plan;
     private final long endTime;
     private double km;
 
-    private BalerRoutes(MockData data, List<Stop> stops, int fromDay, List<LotPlan> plan, double seconds) {
+    private BalerRoutes(MockData data, List<Stop> stops, Past past, List<LotPlan> plan, double seconds) {
         this.data = data;
         this.stops = stops;
-        this.fromDay = fromDay;
+        this.past = past;
         this.lots = data.lots().stream().collect(Collectors.toMap(Lot::id, Function.identity()));
         this.plan = new ArrayList<>(plan);
         this.endTime = System.nanoTime() + (long) (seconds * 1e9);
@@ -36,8 +36,8 @@ final class BalerRoutes {
     }
 
     static List<LotPlan> shorten(
-            MockData data, List<Stop> stops, int fromDay, List<LotPlan> plan, double seconds) {
-        BalerRoutes routes = new BalerRoutes(data, stops, fromDay, plan, seconds);
+            MockData data, List<Stop> stops, Past past, List<LotPlan> plan, double seconds) {
+        BalerRoutes routes = new BalerRoutes(data, stops, past, plan, seconds);
         // Each pass tries every move and swap. Stop when a whole pass finds nothing better.
         boolean better = true;
         while (better && routes.hasTime()) {
@@ -54,7 +54,7 @@ final class BalerRoutes {
             }
             int lastDay = plan.get(i).baleDay();
             for (Baler baler : data.balers()) {
-                for (int day = fromDay; day <= lastDay && hasTime(); day++) {
+                for (int day = past.fromDay(); day <= lastDay && hasTime(); day++) {
                     better |= keepIfShorter(i, withSlot(plan.get(i), baler.id(), day), i, null);
                 }
             }
@@ -98,9 +98,9 @@ final class BalerRoutes {
         return false;
     }
 
-    /** Not packed at all, or packed in the past: there is nothing to move. */
+    /** Not packed at all, or already done: there is nothing to move. */
     private boolean canMove(LotPlan lotPlan) {
-        return lotPlan.baleDay() != null && lotPlan.baleDay() >= fromDay;
+        return lotPlan.baleDay() != null && !past.isPacked(lotPlan.lotId());
     }
 
     /** Packed inside the lot's window, not after its lift, by a working baler with room that day. */
