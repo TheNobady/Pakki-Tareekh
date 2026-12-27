@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { stopBaler } from '../api/client'
 import type { Season } from '../api/types'
 import { longDate } from '../dates'
-import { mainButton } from '../ui/buttonStyle'
+import { ActionButton } from '../ui/ActionButton'
 import { Working } from '../ui/Working'
 import { stopDayFor, stopText } from './stops'
 import { useSeasonAction } from './useSeasonAction'
@@ -70,9 +70,9 @@ export function StopBaler({ season, day, balerId, onChoose, onRepaired }: Props)
                 ))}
               </select>
             </label>
-            <button className={mainButton} disabled={stop.isPending} onClick={() => stop.mutate()}>
+            <ActionButton busy={stop.isPending} onClick={() => stop.mutate()}>
               Stop this baler
-            </button>
+            </ActionButton>
           </div>
         </div>
       )}

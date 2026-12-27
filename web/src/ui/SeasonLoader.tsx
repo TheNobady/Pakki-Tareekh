@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError, getSeason } from '../api/client'
 import type { Season } from '../api/types'
+import { ActionButton } from './ActionButton'
 import { mainButton } from './buttonStyle'
 import { Message } from './Message'
 
@@ -30,9 +31,9 @@ export function SeasonLoader({ children }: { children: (season: Season) => React
     return (
       <Message title="The season could not be loaded">
         <p role="alert">{season.error.message}</p>
-        <button className={mainButton} disabled={season.isFetching} onClick={() => season.refetch()}>
+        <ActionButton busy={season.isFetching} onClick={() => season.refetch()}>
           {season.isFetching ? 'Trying again…' : 'Try again'}
-        </button>
+        </ActionButton>
       </Message>
     )
   }

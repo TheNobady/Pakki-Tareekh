@@ -3,8 +3,9 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { createSeason } from '../api/client'
 import type { Level } from '../api/types'
-import { mainButton } from '../ui/buttonStyle'
+import { ActionButton } from '../ui/ActionButton'
 import { CalendarPage } from '../ui/CalendarPage'
+import { usePageTitle } from '../ui/usePageTitle'
 
 const LEVELS: { level: Level; name: string; machines: string }[] = [
   { level: 'FEW', name: 'Few machines', machines: '2 balers, 4 trucks' },
@@ -12,6 +13,7 @@ const LEVELS: { level: Level; name: string; machines: string }[] = [
 ]
 
 export function StartPage() {
+  usePageTitle('One firm date for every field')
   const [level, setLevel] = useState<Level>('FEW')
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -56,9 +58,9 @@ export function StartPage() {
           </div>
         </fieldset>
 
-        <button className={`${mainButton} mt-6`} disabled={open.isPending} onClick={() => open.mutate(level)}>
+        <ActionButton busy={open.isPending} onClick={() => open.mutate(level)} className="mt-6">
           {open.isPending ? 'Opening the season…' : 'Open a mock season'}
-        </button>
+        </ActionButton>
         {open.isError && (
           <p role="alert" className="mt-3 text-ember">
             {open.error.message}

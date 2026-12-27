@@ -5,6 +5,7 @@ export type Language = 'hi' | 'en'
 type Text = {
   /** For dates, in the browser's own calendar words. */
   locale: string
+  title: string
   lot: (id: string, village: string, tonnes: number) => string
   date: string
   balerComes: string
@@ -27,6 +28,7 @@ type Text = {
 export const FARMER_TEXT: Record<Language, Text> = {
   hi: {
     locale: 'hi-IN',
+    title: 'पक्की तारीख',
     lot: (id, village, tonnes) => `लॉट ${id}, ${village}, ${tonnes} टन`,
     date: 'आपका खेत इस तारीख तक खाली हो जाएगा।',
     balerComes: 'बेलर आएगा',
@@ -52,6 +54,7 @@ export const FARMER_TEXT: Record<Language, Text> = {
   },
   en: {
     locale: 'en-IN',
+    title: 'Your date',
     lot: (id, village, tonnes) => `Lot ${id}, ${village}, ${tonnes} t`,
     date: 'Your field will be empty by this date.',
     balerComes: 'Baler comes',

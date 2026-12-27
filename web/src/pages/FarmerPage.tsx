@@ -10,6 +10,7 @@ import { FARMER_TEXT, type Language } from '../farmer/farmerText'
 import { mainButton } from '../ui/buttonStyle'
 import { CalendarPage } from '../ui/CalendarPage'
 import { Stamp } from '../ui/Stamp'
+import { usePageTitle } from '../ui/usePageTitle'
 
 const LANGUAGES: { language: Language; name: string }[] = [
   { language: 'hi', name: 'हिन्दी' },
@@ -20,6 +21,7 @@ export function FarmerPage() {
   const { token = '' } = useParams()
   const [language, setLanguage] = useState<Language>('hi')
   const text = FARMER_TEXT[language]
+  usePageTitle(text.title)
   const farmer = useQuery({
     queryKey: ['farmer', token],
     queryFn: () => getFarmer(token),

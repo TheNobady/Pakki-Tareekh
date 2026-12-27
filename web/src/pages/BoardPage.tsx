@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { PlanKind, Season } from '../api/types'
 import { DayStrip } from '../board/DayStrip'
 import { FarmerCard } from '../board/FarmerCard'
@@ -10,20 +10,34 @@ import { SeasonMap } from '../map/SeasonMap'
 import { StopBaler } from '../board/StopBaler'
 import { isStopped } from '../board/stops'
 import { SeasonLoader } from '../ui/SeasonLoader'
+import { usePageTitle } from '../ui/usePageTitle'
 
 export function BoardPage() {
   return <SeasonLoader>{(season) => <Board season={season} />}</SeasonLoader>
 }
 
 function Board({ season }: { season: Season }) {
+  usePageTitle('Mock season')
   const [chosenPlan, setChosenPlan] = useState<PlanKind | null>(null)
   const [balerId, setBalerId] = useState<string | null>(null)
   const [day, setDay] = useState(0)
   const [selectedLot, setSelectedLot] = useState<string | null>(null)
-  // Before there is a plan, the map shows what happens if no machine comes.
+
+  // When a step is done, its button is gone. Move focus to the result, so a keyboard user is not sent to the top.
+  const result = useRef<HTMLDivElement>(null)
+  const step = `${season.state} ${season.stops.length}`
+  const lastStep = useRef(step)
+  useEffect(() => {
+    if (lastStep.current === step) return
+    lastStep.current = step
+    result.current?.focus({ preventScroll: true })
+    result.current?.scrollIntoView({ block: 'nearest' })
+  }, [step])
+
   // Without a choice, it shows the newest plan: ours, or the repaired one after a stop.
   const plan = season.plans.find((each) => each.kind === chosenPlan) ?? season.plans.at(-1)
   const { lots, balers, trucks, buyers } = season.data
+  // Before there is a plan, the map shows what happens if no machine comes.
   const states = lotStates(lots, plan, day)
   const canStop = season.state === 'ISSUED'
   const chooseBaler = (id: string) => {
@@ -64,7 +78,13 @@ function Board({ season }: { season: Season }) {
       <section>
         <h1 className="text-2xl font-bold text-night">Mock season</h1>
         <div className="mt-4">
-          <PlanPanel season={season} selected={plan?.kind} onSelect={setChosenPlan} onSelectLot={setSelectedLot}>
+          <PlanPanel
+            season={season}
+            selected={plan?.kind}
+            onSelect={setChosenPlan}
+            onSelectLot={setSelectedLot}
+            resultRef={result}
+          >
             {farmerLot && farmerDate && <FarmerCard lot={farmerLot} date={farmerDate} />}
           </PlanPanel>
         </div>

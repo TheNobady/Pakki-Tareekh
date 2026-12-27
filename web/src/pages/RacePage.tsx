@@ -11,6 +11,7 @@ import { useRaceClock } from '../race/useRaceClock'
 import { mainButton } from '../ui/buttonStyle'
 import { Message } from '../ui/Message'
 import { SeasonLoader } from '../ui/SeasonLoader'
+import { usePageTitle } from '../ui/usePageTitle'
 
 export function RacePage() {
   return (
@@ -33,6 +34,7 @@ export function RacePage() {
 const RIVALS: PlanKind[] = ['PHONE', 'URGENT']
 
 function Race({ season }: { season: Season }) {
+  usePageTitle('Race the plans')
   const [rival, setRival] = useState<PlanKind>('PHONE')
   const clock = useRaceClock()
   const runners = useMemo(() => season.plans.map((plan) => prepare(season.data, plan)), [season])

@@ -1,6 +1,6 @@
 import { giveDates } from '../api/client'
 import type { DateStatus, Season } from '../api/types'
-import { mainButton } from '../ui/buttonStyle'
+import { ActionButton } from '../ui/ActionButton'
 import { useSeasonAction } from './useSeasonAction'
 
 type Props = { season: Season; onSelectLot: (lotId: string | null) => void }
@@ -45,9 +45,9 @@ export function GiveDates({ season, onSelectLot }: Props) {
   }
   return (
     <>
-      <button className={`${mainButton} w-full`} disabled={give.isPending} onClick={() => give.mutate()}>
+      <ActionButton busy={give.isPending} onClick={() => give.mutate()} className="w-full">
         {give.isPending ? 'Giving the dates…' : 'Give the dates'}
-      </button>
+      </ActionButton>
       {give.isError && (
         <p role="alert" className="mt-3 text-ember">
           {give.error.message}

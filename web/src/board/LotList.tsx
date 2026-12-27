@@ -22,6 +22,12 @@ export function LotList({ data, plan, states, selectedLot, onSelect, dates }: Pr
       <p className="text-sm">
         {dates.length > 0 ? "Choose a lot to see its farmer's date and QR code." : 'Choose a lot to find it on the map.'}
       </p>
+      <a
+        href="#after-lots"
+        className="sr-only focus:not-sr-only focus:flex focus:min-h-11 focus:items-center focus:underline"
+      >
+        Skip the lot list
+      </a>
       {/* On a wide screen the list scrolls on its own, so the map stays in view. */}
       <ul className="mt-2 divide-y divide-ink/15 rounded border border-ink/30 lg:max-h-96 lg:overflow-y-auto">
         {data.lots.map((lot, index) => {
@@ -61,6 +67,7 @@ export function LotList({ data, plan, states, selectedLot, onSelect, dates }: Pr
           )
         })}
       </ul>
+      <div id="after-lots" tabIndex={-1} className="outline-none" />
     </div>
   )
 }

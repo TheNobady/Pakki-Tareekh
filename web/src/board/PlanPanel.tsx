@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { Link } from 'react-router'
 import { makePlans } from '../api/client'
 import type { PlanKind, Season } from '../api/types'
-import { mainButton, secondButton } from '../ui/buttonStyle'
+import { ActionButton } from '../ui/ActionButton'
+import { secondButton } from '../ui/buttonStyle'
 import { Working } from '../ui/Working'
 import { GiveDates } from './GiveDates'
 import { comparison, km, PLAN_NAMES, repairCost, tonnes } from './planText'
@@ -13,6 +14,7 @@ type Props = {
   selected: PlanKind | undefined
   onSelect: (kind: PlanKind) => void
   onSelectLot: (lotId: string | null) => void
+  resultRef: RefObject<HTMLDivElement | null>
   /** The chosen farmer's card. It sits high, so the QR code is in view on a laptop. */
   children: ReactNode
 }
@@ -26,9 +28,9 @@ function MakePlan({ seasonId }: { seasonId: string }) {
   const make = useSeasonAction(seasonId, () => makePlans(seasonId))
   return (
     <div>
-      <button className={`${mainButton} w-full`} disabled={make.isPending} onClick={() => make.mutate()}>
+      <ActionButton busy={make.isPending} onClick={() => make.mutate()} className="w-full">
         Make the plan
-      </button>
+      </ActionButton>
       <div role="status">
         {make.isPending && (
           <div className="mt-3">
@@ -45,20 +47,25 @@ function MakePlan({ seasonId }: { seasonId: string }) {
   )
 }
 
-function Results({ season, selected, onSelect, onSelectLot, children }: Props) {
+function Results({ season, selected, onSelect, onSelectLot, resultRef, children }: Props) {
   const plan = season.plans.find((each) => each.kind === selected)!
   const total = season.data.lots.reduce((sum, lot) => sum + lot.tonnes, 0)
   return (
     <div>
-      <p>Straw not collected</p>
-      <p className="text-6xl leading-tight font-bold text-night">{tonnes(plan.strawLeftTonnes)}</p>
-      <p className="text-sm">of {tonnes(total)} in the fields</p>
-      <p className="mt-3">
-        Total travel <span className="text-2xl font-bold">{km(plan.travelKm)}</span>
-      </p>
+      {/* After each step, focus moves here, so the result is in view and Tab goes on from it. */}
+      <div ref={resultRef} tabIndex={-1} className="scroll-m-4 outline-none">
+        <p>Straw not collected</p>
+        <p className="text-6xl leading-tight font-bold text-night">{tonnes(plan.strawLeftTonnes)}</p>
+        <p className="text-sm">of {tonnes(total)} in the fields</p>
+        <p className="mt-3">
+          Total travel <span className="text-2xl font-bold">{km(plan.travelKm)}</span>
+        </p>
+        <div className="mt-5">
+          <GiveDates season={season} onSelectLot={onSelectLot} />
+        </div>
+      </div>
 
-      <div className="mt-5 space-y-3">
-        <GiveDates season={season} onSelectLot={onSelectLot} />
+      <div className="mt-3 space-y-3">
         <Link to={`/season/${season.id}/race`} className={`${secondButton} w-full`}>
           Race the plans
         </Link>
