@@ -7,7 +7,7 @@ import { ApiError, getFarmer } from '../api/client'
 import type { Farmer } from '../api/types'
 import { longDate } from '../dates'
 import { FARMER_TEXT, type Language } from '../farmer/farmerText'
-import { mainButton } from '../ui/buttonStyle'
+import { ActionButton } from '../ui/ActionButton'
 import { CalendarPage } from '../ui/CalendarPage'
 import { Stamp } from '../ui/Stamp'
 import { usePageTitle } from '../ui/usePageTitle'
@@ -41,13 +41,14 @@ export function FarmerPage() {
         </p>
       </>
     )
-  } else if (farmer.isError) {
+  } else if (farmer.errorUpdateCount > 0) {
+    // It also asks again by itself. isError is false each time it does, but the count keeps this screen in place.
     content = (
       <>
         <Notice title={text.loadFailed} />
-        <button className={`${mainButton} mt-4`} onClick={() => farmer.refetch()}>
+        <ActionButton busy={farmer.isFetching} onClick={() => farmer.refetch()} className="mt-4">
           {text.tryAgain}
-        </button>
+        </ActionButton>
       </>
     )
   } else {

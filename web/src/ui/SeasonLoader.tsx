@@ -26,11 +26,11 @@ export function SeasonLoader({ children }: { children: (season: Season) => React
   if (season.data) {
     return children(season.data)
   }
-  // While "Try again" runs, the error stays and the button shows that something is happening.
-  if (season.error) {
+  // While "Try again" runs, season.error is empty. The count keeps this screen and its button in place.
+  if (season.errorUpdateCount > 0) {
     return (
       <Message title="The season could not be loaded">
-        <p role="alert">{season.error.message}</p>
+        <p role="alert">{season.error?.message ?? 'Asking the server again.'}</p>
         <ActionButton busy={season.isFetching} onClick={() => season.refetch()}>
           {season.isFetching ? 'Trying again…' : 'Try again'}
         </ActionButton>

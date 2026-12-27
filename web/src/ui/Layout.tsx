@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router'
+import { CrashScreen } from './CrashScreen'
 
 /** The top bar is on every screen, so the "Mock data" label is too. */
 export function Layout({ children }: { children: ReactNode }) {
@@ -24,7 +25,8 @@ export function Layout({ children }: { children: ReactNode }) {
         <span className="rounded border border-white px-2 text-sm">Mock data</span>
       </header>
       <div ref={page} tabIndex={-1} className="outline-none">
-        {children}
+        {/* The key gives each address a fresh start, so one broken page does not block the others. */}
+        <CrashScreen key={pathname}>{children}</CrashScreen>
       </div>
     </>
   )

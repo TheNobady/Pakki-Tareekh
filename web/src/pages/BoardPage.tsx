@@ -43,6 +43,18 @@ function Board({ season }: { season: Season }) {
   const chooseBaler = (id: string) => {
     if (!season.stops.some((stop) => stop.balerId === id)) setBalerId(id)
   }
+
+  // On a phone the list is far below the map and the farmer's card, so go to the one that shows this lot.
+  const map = useRef<HTMLDivElement>(null)
+  const card = useRef<HTMLDivElement>(null)
+  const chooseFromList = (lotId: string | null) => {
+    setSelectedLot(lotId)
+    if (lotId !== null && window.matchMedia('(width < 64rem)').matches) {
+      const target = card.current ?? map.current
+      target?.scrollIntoView()
+    }
+  }
+
   const farmerLot = lots.find((lot) => lot.id === selectedLot)
   const farmerDate = season.dates.find((date) => date.lotId === selectedLot)
   const tonnes = lots.reduce((sum, lot) => sum + lot.tonnes, 0)
@@ -56,13 +68,15 @@ function Board({ season }: { season: Season }) {
   return (
     <main className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[1fr_22rem]">
       <div className="space-y-4">
-        <SeasonMap
-          data={season.data}
-          states={states}
-          selectedLot={selectedLot}
-          stoppedBalers={balers.filter(({ id }) => isStopped(season.stops, id, day)).map(({ id }) => id)}
-          onChooseBaler={canStop ? chooseBaler : undefined}
-        />
+        <div ref={map} className="scroll-m-4">
+          <SeasonMap
+            data={season.data}
+            states={states}
+            selectedLot={selectedLot}
+            stoppedBalers={balers.filter(({ id }) => isStopped(season.stops, id, day)).map(({ id }) => id)}
+            onChooseBaler={canStop ? chooseBaler : undefined}
+          />
+        </div>
         {canStop && (
           <StopBaler
             season={season}
@@ -85,7 +99,11 @@ function Board({ season }: { season: Season }) {
             onSelectLot={setSelectedLot}
             resultRef={result}
           >
-            {farmerLot && farmerDate && <FarmerCard lot={farmerLot} date={farmerDate} />}
+            {season.dates.length > 0 && (
+              <div ref={card} className="scroll-m-4">
+                {farmerLot && farmerDate && <FarmerCard lot={farmerLot} date={farmerDate} />}
+              </div>
+            )}
           </PlanPanel>
         </div>
         <div className="mt-6">
@@ -94,7 +112,7 @@ function Board({ season }: { season: Season }) {
             plan={plan}
             states={states}
             selectedLot={selectedLot}
-            onSelect={setSelectedLot}
+            onSelect={chooseFromList}
             dates={season.dates}
           />
         </div>
