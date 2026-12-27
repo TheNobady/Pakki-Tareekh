@@ -7,8 +7,8 @@ type Text = {
   locale: string
   title: string
   lot: (id: string, village: string, tonnes: number) => string
-  /** The day the season is on. Left out in Hindi until its wording is checked. */
-  today?: (date: string) => string
+  /** The day the season is on. */
+  today: (date: string) => string
   date: string
   /** For a date that is not firm yet. */
   kacchi: { title: string; tested: (percent: number) => string }
@@ -34,6 +34,7 @@ export const FARMER_TEXT: Record<Language, Text> = {
     locale: 'hi-IN',
     title: 'पक्की तारीख',
     lot: (id, village, tonnes) => `लॉट ${id}, ${village}, ${tonnes} टन`,
+    today: (date) => `आज ${date} है।`,
     date: 'आपका खेत इस तारीख तक खाली हो जाएगा।',
     kacchi: {
       title: 'यह तारीख अभी पक्की नहीं है। यह बदल सकती है।',

@@ -81,7 +81,7 @@ function FarmerDate({ farmer, language }: { farmer: Farmer; language: Language }
   const lot = (
     <>
       <p>{text.lot(farmer.lotId, farmer.village, farmer.tonnes)}</p>
-      {text.today && <p>{text.today(longDate(farmer.currentDay, text.locale))}</p>}
+      <p>{text.today(longDate(farmer.currentDay, text.locale))}</p>
     </>
   )
 

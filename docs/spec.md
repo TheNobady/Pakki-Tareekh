@@ -228,7 +228,7 @@ Show a "Mock data" label on every screen.
 
 **Farmer `/f/:token`:** one calendar page with month, day number and weekday. Below it, one sentence and two steps with dates. Hindi by default, with an English tab. It reads the API again every 3 seconds. For an early no, show the reason and the alternative instead of a date.
 
-**Driver `/d/:token`:** one phone page for both kinds of driver. Each baler has its own link and all trucks share one, because trucks are planned as one pool of hours. The board shows the links as QR codes. The page has the season day, the jobs of that day in planned order, a short list for tomorrow, and one large button per job: **Baled** or **Lifted**, with undo. Lifted has to wait until the lot is baled. A baler driver can also tap **My machine broke**, choose 1 to 7 days, and start the repair. If no repair is found, the old plan and dates stay and the page says so. It reads the API again every 3 seconds. Controls are at least 48 px high.
+**Driver `/d/:token`:** one phone page for both kinds of driver. Each baler has its own link and all trucks share one, because trucks are planned as one pool of hours. The board shows the links as QR codes. The page has the season day, the jobs of that day in planned order, a short list for tomorrow, and one large button per job: **Baled** or **Lifted**, with undo. Hindi by default, with an English tab. Lifted has to wait until the lot is baled. A baler driver can also tap **My machine broke**, choose 1 to 7 days, and start the repair. If no repair is found, the old plan and dates stay and the page says so. It reads the API again every 3 seconds. Controls are at least 48 px high.
 
 **Season day:** the board moves it forward. Drivers and farmers read the same day. Jobs of past days count as done, even without a tap, and the board says so.
 
@@ -288,5 +288,17 @@ Three moments only: the calendar page tears off when a farmer's date moves, the 
 | `NO_TRUCK` | आपकी बुवाई की तारीख से पहले कोई ट्रक खाली नहीं है। | No truck is free before your sowing date. |
 | `BUYER_FULL` | आपकी बुवाई की तारीख से पहले खरीदार इससे ज़्यादा पराली नहीं ले सकते। | The buyers cannot take more straw before your sowing date. |
 | `NO_TIME` | आपकी बुवाई की तारीख से पहले पर्याप्त समय नहीं है। | There is not enough time before your sowing date. |
+
+| Driver page | Hindi | English |
+| --- | --- | --- |
+| Baler job | गाँठें बन गईं | Baled |
+| Truck job | पराली उठा ली | Lifted |
+| Undo | वापस लें | Undo |
+| Waiting | यहाँ बेलर का काम अभी बाकी है। | The baler is not done here yet. |
+| Breakdown | मेरी मशीन खराब हो गई | My machine broke |
+| Length | कितने दिन के लिए? | For how many days? |
+| Repair runs | नई योजना बन रही है। इसमें कुछ सेकंड लगेंगे। | Re-planning the block. This takes a few seconds. |
+| Repaired | आपकी मशीन {from} से {to} तक बंद है। | Your machine is stopped from {from} to {to}. |
+| No repair | नई योजना नहीं मिली। पुरानी योजना ही चलेगी। | We found no new plan in time, so the old plan stays. Try again. |
 
 Ojas checks every Hindi line before it goes on the page.

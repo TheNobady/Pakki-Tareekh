@@ -16,8 +16,8 @@ const bigButton = 'min-h-14 w-full cursor-pointer rounded px-4 text-xl font-bold
 /** One page for a baler driver, or for all truck drivers. Only the jobs and the button differ. */
 export function DriverPage() {
   const { token = '' } = useParams()
-  const [language, setLanguage] = useState<Language>(DRIVER_TEXT.hi ? 'hi' : 'en')
-  const text = DRIVER_TEXT[language] ?? DRIVER_TEXT.en
+  const [language, setLanguage] = useState<Language>('hi')
+  const text = DRIVER_TEXT[language]
   usePageTitle(text.today)
   const driver = useQuery({
     queryKey: ['driver', token],
@@ -53,21 +53,19 @@ export function DriverPage() {
 
   return (
     <main lang={language} className="mx-auto max-w-md px-4 py-5">
-      {DRIVER_TEXT.hi && (
-        <div className="mb-4 flex gap-2">
-          {(['hi', 'en'] as const).map((each) => (
-            <button
-              key={each}
-              lang={each}
-              aria-pressed={language === each}
-              onClick={() => setLanguage(each)}
-              className="min-h-12 cursor-pointer rounded border border-ink/30 px-4 aria-pressed:border-plum aria-pressed:bg-sand aria-pressed:font-bold"
-            >
-              {each === 'hi' ? 'हिन्दी' : 'English'}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="mb-4 flex gap-2">
+        {(['hi', 'en'] as const).map((each) => (
+          <button
+            key={each}
+            lang={each}
+            aria-pressed={language === each}
+            onClick={() => setLanguage(each)}
+            className="min-h-12 cursor-pointer rounded border border-ink/30 px-4 aria-pressed:border-plum aria-pressed:bg-sand aria-pressed:font-bold"
+          >
+            {each === 'hi' ? 'हिन्दी' : 'English'}
+          </button>
+        ))}
+      </div>
       {content}
       <p className="mt-8 text-sm">{text.mock}</p>
     </main>
@@ -98,7 +96,7 @@ function Jobs({ token, driver, text }: { token: string; driver: Driver; text: Dr
       <h1 className="text-3xl leading-tight">{longDate(currentDay, text.locale)}</h1>
       {error && !busy && (
         <p role="alert" className="mt-3 text-error">
-          {error.message}
+          {text.error(error instanceof ApiError ? error.code : null, error.message)}
         </p>
       )}
 

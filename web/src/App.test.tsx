@@ -20,7 +20,7 @@ test.each([
   ['/new', 'Open a mock season'],
   ['/season/123', 'Loading the season…'],
   ['/f/abc', 'आपकी तारीख आ रही है…'],
-  ['/d/abc', 'Getting your jobs…'],
+  ['/d/abc', 'आपका काम आ रहा है…'],
   ['/nothing', 'This page does not exist'],
 ])('%s opens the right screen, with the mock data label', (path, text) => {
   const html = open(path)
@@ -103,22 +103,22 @@ function openDriver(data: Driver) {
 
 test('a baler driver sees the jobs of today and tomorrow, and can report a breakdown', () => {
   const html = openDriver(driver)
-  for (const text of ['Baler B1', '25 October', 'Lot L07', 'Undo', 'Baled', 'Lot L09', 'My machine broke']) {
+  for (const text of ['बेलर B1', '25 अक्टूबर', 'लॉट L07', 'वापस लें', 'गाँठें बन गईं', 'लॉट L09', 'मेरी मशीन खराब हो गई']) {
     expect(html).toContain(text)
   }
-  expect(openDriver({ ...driver, stop: { balerId: 'B1', fromDay: 5, days: 4 } })).toContain('from 25 Oct to 28 Oct')
+  expect(openDriver({ ...driver, stop: { balerId: 'B1', fromDay: 5, days: 4 } })).toContain('25 अक्टूबर से 28 अक्टूबर तक बंद है')
 })
 
 test('a repair that a driver started is visible on every driver page', () => {
-  expect(openDriver({ ...driver, balerId: 'B2', replanning: true })).toContain('Re-planning the block')
-  expect(openDriver(driver)).not.toContain('Re-planning the block')
+  expect(openDriver({ ...driver, balerId: 'B2', replanning: true })).toContain('नई योजना बन रही है।')
+  expect(openDriver(driver)).not.toContain('नई योजना बन रही है।')
 })
 
 test('a truck driver sees the buyer, and has to wait for the baler', () => {
   const job = { lotId: 'L07', village: 'Keharpur', tonnes: 30, buyer: 'Paper mill', done: false, canDo: false }
   const html = openDriver({ ...driver, balerId: null, today: [job], tomorrow: [] })
-  for (const text of ['All trucks', 'To the paper mill', 'Lifted', 'The baler is not done here yet.']) {
+  for (const text of ['सभी ट्रक', 'यहाँ ले जाएँ: Paper mill', 'पराली उठा ली', 'यहाँ बेलर का काम अभी बाकी है।']) {
     expect(html).toContain(text)
   }
-  expect(html).not.toContain('My machine broke')
+  expect(html).not.toContain('मेरी मशीन खराब हो गई')
 })
