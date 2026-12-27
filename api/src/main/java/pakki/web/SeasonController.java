@@ -42,4 +42,9 @@ public class SeasonController {
     public Season makePlans(@PathVariable UUID id) {
         return seasons.makePlans(id);
     }
+
+    @PostMapping("/{id}/dates")
+    public Season giveDates(@PathVariable UUID id) {
+        return seasons.giveDates(id);
+    }
 }

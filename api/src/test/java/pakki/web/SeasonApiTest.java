@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -69,6 +71,45 @@ class SeasonApiTest {
     }
 
     @Test
+    void givingTheDatesTellsEveryFarmer() throws Exception {
+        String id = JsonPath.read(create("FEW"), "$.id");
+        mvc.perform(post("/api/seasons/" + id + "/dates"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("WRONG_STATE"));
+
+        mvc.perform(post("/api/seasons/" + id + "/plans")).andExpect(status().isOk());
+        String issued = mvc.perform(post("/api/seasons/" + id + "/dates"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("ISSUED"))
+                .andExpect(jsonPath("$.dates.length()").value(44))
+                .andReturn().getResponse().getContentAsString();
+
+        List<Map<String, Object>> dates = JsonPath.read(issued, "$.dates");
+        assertThat(dates).extracting(date -> date.get("token")).doesNotHaveDuplicates();
+        for (Map<String, Object> date : dates) {
+            String farmer = mvc.perform(get("/api/farmer/" + date.get("token")))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            Map<String, Object> page = JsonPath.read(farmer, "$");
+            assertThat(page.get("lotId")).isEqualTo(date.get("lotId"));
+            assertThat(page.get("status")).isEqualTo(date.get("status"));
+            assertThat(page.get("clearByDay")).isEqualTo(date.get("clearByDay"));
+            if (date.get("status").equals("PROMISED")) {
+                assertThat((int) page.get("baleDay")).isLessThanOrEqualTo((int) page.get("liftDay"));
+                assertThat((int) page.get("liftDay")).isLessThanOrEqualTo((int) page.get("clearByDay"));
+                assertThat(page.get("earlyNo")).isNull();
+            } else {
+                assertThat(page.get("liftDay")).isNull();
+                assertThat(page.get("earlyNo")).isNotNull();
+            }
+        }
+
+        mvc.perform(post("/api/seasons/" + id + "/dates"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("WRONG_STATE"));
+    }
+
+    @Test
     void aMissingSeasonCannotBePlanned() throws Exception {
         mvc.perform(post("/api/seasons/00000000-0000-0000-0000-000000000000/plans"))
                 .andExpect(status().isNotFound())
@@ -85,7 +126,7 @@ class SeasonApiTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/api/seasons/00000000-0000-0000-0000-000000000000", "/api/seasons/abc", "/api/nothing"})
+    @ValueSource(strings = {"/api/seasons/00000000-0000-0000-0000-000000000000", "/api/seasons/abc", "/api/farmer/abc", "/api/nothing"})
     void missingThingsAreNotFound(String path) throws Exception {
         mvc.perform(get(path))
                 .andExpect(status().isNotFound())

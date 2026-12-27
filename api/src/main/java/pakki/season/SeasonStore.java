@@ -9,4 +9,7 @@ public interface SeasonStore {
     void save(Season season);
 
     Optional<Season> find(UUID id);
+
+    /** Finds the season that gave a farmer this token. */
+    Optional<Season> findByFarmerToken(String token);
 }

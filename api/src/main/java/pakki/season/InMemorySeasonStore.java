@@ -33,4 +33,12 @@ public class InMemorySeasonStore implements SeasonStore {
     public Optional<Season> find(UUID id) {
         return Optional.ofNullable(seasons.get(id));
     }
+
+    /** Looks through every season. With at most 500 small seasons, that is quick enough. */
+    @Override
+    public Optional<Season> findByFarmerToken(String token) {
+        return seasons.values().stream()
+                .filter(season -> season.dates().stream().anyMatch(date -> date.token().equals(token)))
+                .findFirst();
+    }
 }
