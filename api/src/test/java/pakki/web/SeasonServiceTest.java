@@ -3,14 +3,17 @@ package pakki.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import pakki.plan.Plan;
 import pakki.plan.PlanKind;
 import pakki.plan.SolverPlanner;
+import pakki.plan.Stop;
 import pakki.season.InMemorySeasonStore;
 import pakki.season.Level;
 import pakki.season.Season;
@@ -42,6 +45,22 @@ class SeasonServiceTest {
 
         assertThat(error.code).isEqualTo("PLAN_FAILED");
         assertThat(seasons.get(season.id())).isEqualTo(season);
+    }
+
+    @Test
+    void aFailedRepairKeepsThePlanAndTheDates() {
+        Season draft = seasons.create(Level.FEW);
+        // The urgent-first plan passes the checker, so it can stand in for ours.
+        when(solver.plan(any(), any(), any())).thenAnswer(call -> call.getArgument(2));
+        seasons.makePlans(draft.id());
+        Season issued = seasons.giveDates(draft.id());
+        when(solver.repair(any(), any(), any(), anyInt(), any())).thenReturn(Optional.empty());
+
+        ApiException error = catchThrowableOfType(
+                ApiException.class, () -> seasons.stopBaler(draft.id(), new Stop("B1", 5, 4)));
+
+        assertThat(error.code).isEqualTo("PLAN_FAILED");
+        assertThat(seasons.get(draft.id())).isEqualTo(issued);
     }
 
     @Test

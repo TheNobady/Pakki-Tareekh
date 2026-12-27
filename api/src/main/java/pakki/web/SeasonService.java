@@ -1,10 +1,13 @@
 package pakki.web;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,8 +16,8 @@ import pakki.plan.LotPlan;
 import pakki.plan.ManualPlanner;
 import pakki.plan.Plan;
 import pakki.plan.PlanChecker;
-import pakki.plan.PlanKind;
 import pakki.plan.SolverPlanner;
+import pakki.plan.Stop;
 import pakki.promise.Farmer;
 import pakki.promise.LotDate;
 import pakki.promise.Promises;
@@ -51,7 +54,7 @@ public class SeasonService {
 
     public Season create(Level level) {
         MockData data = MockDataGenerator.generate(MockDataGenerator.DEFAULT_SEED, level);
-        Season season = new Season(UUID.randomUUID(), SeasonState.DRAFT, data, List.of(), List.of());
+        Season season = new Season(UUID.randomUUID(), SeasonState.DRAFT, data, List.of(), List.of(), List.of());
         store.save(season);
         return season;
     }
@@ -73,8 +76,8 @@ public class SeasonService {
             Plan ours = solverPlanner.plan(data, phone, urgent);
 
             List<Plan> plans = List.of(phone, urgent, ours);
-            plans.forEach(plan -> requireGood(data, plan));
-            Season planned = new Season(id, SeasonState.PLANNED, data, plans, List.of());
+            plans.forEach(plan -> requireGood(data, List.of(), plan));
+            Season planned = new Season(id, SeasonState.PLANNED, data, plans, List.of(), List.of());
             store.save(planned);
             return planned;
         });
@@ -89,10 +92,38 @@ public class SeasonService {
         if (season.state() == SeasonState.ISSUED) {
             throw ApiException.wrongState("The farmers already have their dates.");
         }
-        List<LotDate> dates = Promises.give(season.data(), ourPlan(season));
-        Season issued = new Season(id, SeasonState.ISSUED, season.data(), season.plans(), dates);
+        List<LotDate> dates = Promises.give(season.data(), season.currentPlan());
+        Season issued = new Season(id, SeasonState.ISSUED, season.data(), season.plans(), dates, List.of());
         store.save(issued);
         return issued;
+    }
+
+    /** Stops a baler, repairs the plan and tells every farmer what changed. If anything fails, nothing changes. */
+    public Season stopBaler(UUID id, Stop stop) {
+        requireCanStop(get(id), stop);
+        return whenSolverIsFree(() -> {
+            // Read it again: another stop may have been repaired while this one waited.
+            Season season = get(id);
+            requireCanStop(season, stop);
+
+            MockData data = season.data();
+            List<Stop> stops = Stream.concat(season.stops().stream(), Stream.of(stop)).toList();
+            Map<String, Integer> clearByDays = season.dates().stream()
+                    .filter(date -> date.clearByDay() != null)
+                    .collect(Collectors.toMap(LotDate::lotId, LotDate::clearByDay));
+            Plan repaired = solverPlanner
+                    .repair(data, season.currentPlan(), stops, stop.fromDay(), clearByDays)
+                    .orElseThrow(() -> ApiException.planFailed(
+                            "We found no new plan in time, so the old plan stays. Try again."));
+            requireGood(data, stops, repaired);
+
+            // The first three plans stay, so they can still be compared.
+            List<Plan> plans = Stream.concat(season.plans().stream().limit(3), Stream.of(repaired)).toList();
+            List<LotDate> dates = Promises.update(data, repaired, season.dates(), stops, stop.fromDay());
+            Season updated = new Season(id, SeasonState.ISSUED, data, plans, dates, stops);
+            store.save(updated);
+            return updated;
+        });
     }
 
     public Farmer farmer(String token) {
@@ -103,7 +134,7 @@ public class SeasonService {
                 .filter(each -> each.id().equals(date.lotId()))
                 .findFirst()
                 .orElseThrow();
-        LotPlan work = ourPlan(season).lots().stream()
+        LotPlan work = season.currentPlan().lots().stream()
                 .filter(each -> each.lotId().equals(date.lotId()))
                 .findFirst()
                 .orElseThrow();
@@ -120,21 +151,29 @@ public class SeasonService {
                 date.earlyNo());
     }
 
-    private static Plan ourPlan(Season season) {
-        return season.plans().stream().filter(plan -> plan.kind() == PlanKind.OURS).findFirst().orElseThrow();
-    }
-
     private static void requireDraft(Season season) {
         if (season.state() != SeasonState.DRAFT) {
             throw ApiException.wrongState("This season already has its plans.");
         }
     }
 
-    private static void requireGood(MockData data, Plan plan) {
-        List<String> problems = PlanChecker.check(data, List.of(), plan);
+    private static void requireGood(MockData data, List<Stop> stops, Plan plan) {
+        List<String> problems = PlanChecker.check(data, stops, plan);
         if (!problems.isEmpty()) {
             log.error("{} plan failed the checker: {}", plan.kind(), problems);
             throw ApiException.planFailed("The plan did not pass our checks, so nothing was changed. Try again.");
+        }
+    }
+
+    private static void requireCanStop(Season season, Stop stop) {
+        if (season.state() != SeasonState.ISSUED) {
+            throw ApiException.wrongState("Give the dates before you stop a baler.");
+        }
+        if (season.data().balers().stream().noneMatch(baler -> baler.id().equals(stop.balerId()))) {
+            throw ApiException.invalidInput("This baler does not exist.");
+        }
+        if (season.stops().stream().anyMatch(earlier -> earlier.balerId().equals(stop.balerId()))) {
+            throw ApiException.wrongState("This baler was already stopped once. Choose another one.");
         }
     }
 

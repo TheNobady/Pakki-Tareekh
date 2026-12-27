@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import pakki.plan.Stop;
 import pakki.season.Level;
 import pakki.season.Season;
 
@@ -17,6 +18,8 @@ import pakki.season.Season;
 public class SeasonController {
 
     public record NewSeason(Level level) {}
+
+    public record NewStop(String balerId, Integer fromDay, Integer days) {}
 
     private final SeasonService seasons;
 
@@ -46,5 +49,19 @@ public class SeasonController {
     @PostMapping("/{id}/dates")
     public Season giveDates(@PathVariable UUID id) {
         return seasons.giveDates(id);
+    }
+
+    @PostMapping("/{id}/stops")
+    public Season stopBaler(@PathVariable UUID id, @RequestBody NewStop request) {
+        if (request.balerId() == null) {
+            throw ApiException.invalidInput("Choose a baler.");
+        }
+        if (request.fromDay() == null || request.fromDay() < 1 || request.fromDay() > 14) {
+            throw ApiException.invalidInput("The first stopped day must be from 1 to 14.");
+        }
+        if (request.days() == null || request.days() < 1 || request.days() > 7) {
+            throw ApiException.invalidInput("A stop must be 1 to 7 days long.");
+        }
+        return seasons.stopBaler(id, new Stop(request.balerId(), request.fromDay(), request.days()));
     }
 }

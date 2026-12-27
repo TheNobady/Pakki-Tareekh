@@ -12,12 +12,14 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 @SpringBootTest(properties = "SOLVER_SECONDS=1")
 @AutoConfigureMockMvc
@@ -107,6 +109,50 @@ class SeasonApiTest {
         mvc.perform(post("/api/seasons/" + id + "/dates"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("WRONG_STATE"));
+    }
+
+    @Test
+    void stoppingABalerRepairsThePlanAndUpdatesTheFarmers() throws Exception {
+        String id = JsonPath.read(create("ENOUGH"), "$.id");
+        stop(id, "B1", 5, 4).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("WRONG_STATE"));
+        mvc.perform(post("/api/seasons/" + id + "/plans")).andExpect(status().isOk());
+        mvc.perform(post("/api/seasons/" + id + "/dates")).andExpect(status().isOk());
+
+        String repaired = stop(id, "B1", 5, 4)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("ISSUED"))
+                .andExpect(jsonPath("$.plans[*].kind").value(contains("PHONE", "URGENT", "OURS", "REPAIR")))
+                .andExpect(jsonPath("$.stops[0].balerId").value("B1"))
+                .andExpect(jsonPath("$.dates[0].oldClearByDay").isNumber())
+                .andReturn().getResponse().getContentAsString();
+
+        // The farmer's page follows the repaired plan.
+        Integer newLiftDay = JsonPath.read(repaired, "$.plans[3].lots[0].liftDay");
+        String token = JsonPath.read(repaired, "$.dates[0].token");
+        mvc.perform(get("/api/farmer/" + token)).andExpect(jsonPath("$.liftDay").value(newLiftDay));
+
+        stop(id, "B1", 9, 1).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("WRONG_STATE"));
+        stop(id, "B2", 6, 2)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.plans.length()").value(4))
+                .andExpect(jsonPath("$.stops.length()").value(2));
+        stop(id, "B9", 5, 4).andExpect(status().isBadRequest());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"B1,0,4", "B1,15,1", "B1,5,0", "B1,5,8", "B1,,4", "B1,5,", ",5,4"})
+    void aStopOutsideTheSeasonIsRejected(String balerId, Integer fromDay, Integer days) throws Exception {
+        String id = JsonPath.read(create("FEW"), "$.id");
+        stop(id, balerId, fromDay, days)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+    }
+
+    private ResultActions stop(String id, String balerId, Integer fromDay, Integer days) throws Exception {
+        String baler = balerId == null ? "null" : "\"" + balerId + "\"";
+        return mvc.perform(post("/api/seasons/" + id + "/stops")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"balerId\":%s,\"fromDay\":%s,\"days\":%s}".formatted(baler, fromDay, days)));
     }
 
     @Test

@@ -119,7 +119,7 @@ Goals in order: fewest broken dates, then fewest tonnes not collected, then leas
 | Had a date, now not collected | `REFUSED` | None |
 | Had an early no, now collected | `PROMISED` | New clear-by day |
 
-Before any repair, lots are `PROMISED` or `REFUSED`.
+Before any repair, lots are `PROMISED` or `REFUSED`. After one, `oldClearByDay` holds the date from before it. In "{n} of {m} dates hold", m counts the lots with an `oldClearByDay` and n counts the `HELD` ones.
 
 Tests: lots that are already done never change, `HELD` appears only when the date really holds, and the checker passes for seeds 1 to 10 at both levels.
 
